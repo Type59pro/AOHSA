@@ -1,0 +1,7 @@
+numpy
+optuna
+tqdm
+pandas
+mealpy
+opfunu
+matplotlib

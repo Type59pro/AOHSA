@@ -112,7 +112,7 @@ class OctopusHuntingSearchAdaptive:
         return vals
     # ================= Utility functions =================
     def _init_arms(self):
-    """Directly partition indices according to n_arms / per_arm, initialize storage for each arm."""
+        """Directly partition indices according to n_arms / per_arm, initialize storage for each arm."""
         sizes = [self._per_arm] * self._n_arms
         indices = np.arange(self.P)
         arms, start = [], 0

@@ -52,7 +52,7 @@ def run_single(fid: int, dim: int, iters: int, seed: int, algo_kwargs: dict) -> 
             ub = np.full(dim, float(ub))
         bounds = (lb, ub)
 
-    from octopus import OctopusHuntingSearchAdaptive  # your algorithm
+        from octopus import OctopusHuntingSearchAdaptive  
         rng = np.random.default_rng(seed)
 
         alg = OctopusHuntingSearchAdaptive(
@@ -240,7 +240,7 @@ def main():
 
     def on_trial_end(study_: optuna.Study, trial_: optuna.trial.FrozenTrial):
     # Update overall progress at the end of each trial
-        completed = trial_.number + 1  # trial.number 从 0 开始
+        completed = trial_.number + 1  # trial.number starts from 0
         overall_pbar.update(1)
         elapsed = time.time() - start_all
         avg = elapsed / max(completed, 1)
