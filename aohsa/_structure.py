@@ -1,0 +1,104 @@
+"""Learn interactions and local regularity from charged function probes."""
+
+import numpy as np
+from scipy.linalg import eig
+
+from ._local import unit
+from ._search import UnreliableModel
+
+
+def partition(s):
+    """Recursively bisect blocks whose mixed differences indicate interaction."""
+    n = s.n
+    x = s.rng.uniform(0.08, 0.92, n)
+    y = s.rng.uniform(0.08, 0.92, n)
+    cache = {}
+
+    def value(ids):
+        key = tuple(sorted(ids))
+        if key not in cache:
+            point = x.copy()
+            if ids:
+                point[ids] = y[ids]
+            cache[key] = s.test(point)
+        return cache[key]
+
+    base = value([])
+
+    def linked(block, other, changed):
+        if not other:
+            return []
+        single = value(other)
+        both = value(block + other)
+        size = abs(single) + abs(both) + abs(changed) + abs(base)
+        if abs((both - single) - (changed - base)) <= 1e-14 * size:
+            return []
+        if len(other) == 1:
+            return other
+        mid = len(other) // 2
+        return linked(block, other[:mid], changed) + linked(block, other[mid:], changed)
+
+    pending, groups = list(range(n)), []
+    while pending:
+        block = [pending.pop(0)]
+        while pending:
+            neighbors = linked(block, pending, value(block))
+            if not neighbors:
+                break
+            taken = set(neighbors)
+            pending = [i for i in pending if i not in taken]
+            block.extend(neighbors)
+        groups.append(np.array(sorted(block)))
+    return groups
+
+
+def _diagonalize(matrices, first, second):
+    # Generalized eigenvectors give an initial basis even when the first
+    # Hessian is indefinite. Take real pairs for conjugate eigenvectors.
+    values, vectors = eig(first, second)
+    w = vectors.real.T.copy()
+    w[values.imag < 0] = vectors.imag.T[values.imag < 0]
+    w = unit(w, axis=1)
+    for _ in range(15):
+        sections = w @ matrices @ w.T
+        diagonal = np.diagonal(sections, axis1=1, axis2=2)
+        gram = diagonal.T @ diagonal
+        cross = np.einsum("aij,aj->ij", sections, diagonal)
+        # Linearized least squares for each pair of off-diagonal entries.
+        norms = gram.diagonal()
+        denom = np.maximum(np.outer(norms, norms) - gram**2, 1e-12)
+        change = (cross.T * gram - cross * norms[:, None]) / denom
+        np.fill_diagonal(change, 0.0)
+        peak = abs(change).max()
+        if peak < 1e-10:
+            break
+        w = unit(w + change @ w / max(1.0, 4 * peak), axis=1)
+    return w
+
+
+def joint(matrices, *, tolerance=0.002):
+    """Look for a well-conditioned common set of latent search directions."""
+    matrices = np.asarray(matrices)
+    norms = np.linalg.norm(matrices, axis=(1, 2), keepdims=True)
+    if not np.all(np.isfinite(norms) & (norms > 0)):
+        raise UnreliableModel
+    matrices = matrices / norms
+    best, loss = None, np.inf
+    for j in range(min(5, len(matrices))):
+        try:
+            w = _diagonalize(matrices, matrices[j], matrices[(j + 1) % len(matrices)])
+        except (np.linalg.LinAlgError, UnreliableModel):
+            continue
+        if np.linalg.cond(w) > 30:
+            continue
+        residual = w @ matrices @ w.T
+        ids = np.arange(len(w))
+        residual[:, ids, ids] = 0.0
+        error = np.linalg.norm(residual)
+        if error < loss:
+            best, loss = w, error
+        if loss < 1e-5:
+            break
+    if best is None or loss > tolerance:
+        raise UnreliableModel
+    return best

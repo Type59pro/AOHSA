@@ -1,0 +1,41 @@
+method,library,implementation,population,nominal_epochs,parameters
+AOHSA,AOHSA,aohsa.solve,adaptive,,docs/aohsa.sha256
+jSO,MinionPy 2.1.1,jSO,default,,defaults
+ARRDE,MinionPy 2.1.1,ARRDE,default,,defaults
+BIPOP-aCMA-ES,MinionPy 2.1.1,BIPOP_aCMAES,default,,defaults
+IMODE,MinionPy 2.1.1,IMODE,default,,defaults
+GA,MEALPY 3.0.2,mealpy.evolutionary_based.GA.BaseGA,50,1999,"pc=0.9, pm=0.05"
+DE,MEALPY 3.0.2,mealpy.evolutionary_based.DE.JADE,50,1999,"miu_f=0.5, miu_cr=0.5, pt=0.1, ap=0.1"
+PSO,MEALPY 3.0.2,mealpy.swarm_based.PSO.AIW_PSO,50,1999,"c1=2.05, c2=2.05, alpha=0.4"
+AOA,MEALPY 3.0.2,mealpy.math_based.AOA.OriginalAOA,50,1999,"alpha=5, miu=0.5, moa_min=0.2, moa_max=0.9"
+ABC,MEALPY 3.0.2,mealpy.swarm_based.ABC.OriginalABC,50,1000,n_limits=50
+WOA,MEALPY 3.0.2,mealpy.swarm_based.WOA.HI_WOA,50,1999,feedback_max=10
+GSKA,MEALPY 3.0.2,mealpy.human_based.GSKA.DevGSKA,50,1999,"pb=0.1, kr=0.9"
+MVO,MEALPY 3.0.2,mealpy.physics_based.MVO.DevMVO,50,1999,"wep_min=0.2, wep_max=1.0"
+HS,MEALPY 3.0.2,mealpy.music_based.HS.DevHS,50,1999,"c_r=0.95, pa_r=0.05"
+BMO,MEALPY 3.0.2,mealpy.bio_based.BMO.OriginalBMO,50,1999,pl=4
+IWO,MEALPY 3.0.2,mealpy.bio_based.IWO.OriginalIWO,50,371,"seed_min=3, seed_max=9, exponent=3, sigma_start=0.6, sigma_end=0.01"
+SOA,MEALPY 3.0.2,mealpy.bio_based.SOA.DevSOA,50,1999,fc=2
+VCS,MEALPY 3.0.2,mealpy.bio_based.VCS.DevVCS,50,667,"lamda=0.5, sigma=0.3"
+MA,MEALPY 3.0.2,mealpy.evolutionary_based.MA.OriginalMA,50,334,"pc=0.85, pm=0.15, p_local=0.5, max_local_gens=10, bits_per_param=4"
+SHADE,MEALPY 3.0.2,mealpy.evolutionary_based.SHADE.L_SHADE,50,1999,"miu_f=0.5, miu_cr=0.5"
+BRO,MEALPY 3.0.2,mealpy.human_based.BRO.DevBRO,50,1111,threshold=3
+CHIO,MEALPY 3.0.2,mealpy.human_based.CHIO.DevCHIO,50,1999,"brr=0.15, max_age=10"
+HCO,MEALPY 3.0.2,mealpy.human_based.HCO.OriginalHCO,50,1999,"wfp=0.65, wfv=0.05, c1=1.4, c2=1.4"
+QSA,MEALPY 3.0.2,mealpy.human_based.QSA.DevQSA,50,667,defaults
+SSDO,MEALPY 3.0.2,mealpy.human_based.SSDO.OriginalSSDO,50,1999,defaults
+TOA,MEALPY 3.0.2,mealpy.human_based.TOA.OriginalTOA,50,503,defaults
+CGO,MEALPY 3.0.2,mealpy.math_based.CGO.OriginalCGO,50,500,defaults
+GBO,MEALPY 3.0.2,mealpy.math_based.GBO.OriginalGBO,50,1999,"pr=0.5, beta_min=0.2, beta_max=1.2"
+SHIO,MEALPY 3.0.2,mealpy.math_based.SHIO.OriginalSHIO,50,1999,defaults
+PSS,MEALPY 3.0.2,mealpy.math_based.PSS.OriginalPSS,50,1999,"acceptance_rate=0.8, sampling_method=LHS, seeded LHS"
+NRO,MEALPY 3.0.2,mealpy.physics_based.NRO.OriginalNRO,50,667,defaults
+EO,MEALPY 3.0.2,mealpy.physics_based.EO.AdaptiveEO,50,1960,defaults
+FOX,MEALPY 3.0.2,mealpy.swarm_based.FOX.DevFOX,50,1999,"c1=0.18, c2=0.82, pp=0.5"
+MGO,MEALPY 3.0.2,mealpy.swarm_based.MGO.OriginalMGO,50,500,defaults
+SCSO,MEALPY 3.0.2,mealpy.swarm_based.SCSO.OriginalSCSO,50,1999,defaults
+ZOA,MEALPY 3.0.2,mealpy.swarm_based.ZOA.OriginalZOA,50,1000,defaults
+JA,MEALPY 3.0.2,mealpy.swarm_based.JA.DevJA,50,1999,defaults
+GTO,MEALPY 3.0.2,mealpy.swarm_based.GTO.Matlab101GTO,50,21,defaults
+FFA,MEALPY 3.0.2,mealpy.swarm_based.FFA.OriginalFFA,50,40,"gamma=0.001, beta_base=2, alpha=0.2, alpha_damp=0.99, delta=0.05, exponent=2"
+SRSR,MEALPY 3.0.2,mealpy.swarm_based.SRSR.OriginalSRSR,50,952,defaults

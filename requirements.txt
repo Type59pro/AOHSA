@@ -1,7 +1,2 @@
-numpy
-optuna
-tqdm
-pandas
-mealpy
-opfunu
-matplotlib
+numpy>=1.24
+scipy>=1.10

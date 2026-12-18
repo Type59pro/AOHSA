@@ -1,0 +1,117 @@
+"""An arm with an independent moving centre and a covariance matrix."""
+
+import math
+
+import numpy as np
+
+
+class Covariance:
+    """Adapt shape and scale from ranked Gaussian steps with active covariance updates."""
+
+    def __init__(self):
+        self.center = self.previous = None
+        self.visited = False
+
+    def partial(self):
+        if self.center is not None:
+            self.previous = self.matrix
+            self.center = None
+
+    def _initialize(self, s):
+        n = s.n
+        self.center = np.full(n, 0.5) if s.x is None else s.x.copy()
+        self.sigma = 0.19
+        if self.visited:
+            self.sigma = 10.0 ** s.rng.uniform(-3.1, -0.5)
+            if s.rng.random() < 0.4:
+                self.center = s.rng.random(n)
+                self.sigma = 0.18
+        self.visited = True
+        self.iteration = 0
+        self.matrix = np.eye(n)
+        if self.previous is not None:
+            trace = np.trace(self.previous)
+            if trace > 1e-20 and np.isfinite(trace):
+                self.matrix = 0.75 * self.previous * (n / trace) + 0.25 * self.matrix
+            self.previous = None
+        self.scale_path = np.zeros(n)
+        self.shape_path = np.zeros(n)
+        count = int(4 + 3 * math.log(n))
+        self.count = count + count % 2
+        self.parents = self.count // 2
+        ranks = math.log(self.parents + 0.5) - np.log(np.arange(self.count) + 1)
+        positive = ranks[: self.parents]
+        self.weights = positive / positive.sum()
+        mass = self.mass = 1 / (self.weights @ self.weights)
+        self.cs = (mass + 2) / (n + mass + 5)
+        self.damping = 1 + 2 * max(0.0, math.sqrt((mass - 1) / (n + 1)) - 1) + self.cs
+        self.cc = (4 + mass / n) / (n + 4 + 2 * mass / n)
+        self.c1 = 2.0 / ((n + 1.3) ** 2 + mass)
+        cm = self.cm = min(
+            1 - self.c1, 2.0 * (mass - 2 + 1 / mass) / ((n + 2) ** 2 + mass)
+        )
+        self.expected = math.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n))
+        negative = ranks[self.parents :]
+        negative = negative / abs(negative.sum())
+        eff = 1 / (negative @ negative)
+        # Limit the negative contribution, including in low dimensions.
+        factor = min(
+            1 + self.c1 / max(1e-12, cm),
+            1 + 2 * eff / (mass + 2),
+            (1 - self.c1 - cm) / max(n * cm, 1e-12),
+        )
+        self.signed = np.concatenate([self.weights, factor * negative])
+
+    def _move(self, direction, whitened):
+        n = len(direction)
+        self.iteration += 1
+        self.center = np.clip(self.center + self.sigma * direction, 0.0, 1.0)
+        cs, cc = self.cs, self.cc
+        self.scale_path *= 1 - cs
+        self.scale_path += math.sqrt(cs * (2 - cs) * self.mass) * whitened
+        speed = np.linalg.norm(self.scale_path) / self.expected
+        change = math.exp(min(1.0, cs / self.damping * (speed - 1)))
+        self.sigma = min(0.7, max(1e-17, self.sigma * change))
+        threshold = math.sqrt(1 - (1 - cs) ** (2 * self.iteration)) * (
+            1.4 + 2 / (n + 1)
+        )
+        update = speed < threshold
+        self.shape_path *= 1 - cc
+        if update:
+            self.shape_path += math.sqrt(cc * (2 - cc) * self.mass) * direction
+        return update
+
+    def __call__(self, s, hunt):
+        if self.center is None:
+            self._initialize(s)
+        while s.remaining:
+            eig, basis = np.linalg.eigh(self.matrix)
+            radii = np.sqrt(np.maximum(eig, eig[-1] * 1e-14 + 1e-30))
+            if self.sigma * radii[-1] < 1e-14:
+                return
+            axes = basis * radii
+            noise = s.rng.standard_normal((self.count, s.n))
+            steps = noise @ axes.T
+            trials = np.clip(self.center + self.sigma * steps, 0.0, 1.0)
+            values = s.batch(trials[: s.remaining])
+            if len(values) < self.count:
+                return
+
+            order = values.argsort()
+            elite = order[: self.parents]
+            step = self.weights @ noise[elite]
+            update = self._move(axes @ step, basis @ step)
+            weights = self.signed.copy()
+            tail = noise[order[self.parents :]]
+            weights[self.parents :] *= s.n / (
+                np.einsum("ij,ij->i", tail, tail) + 1e-100
+            )
+            correction = 0.0 if update else self.cc * (2 - self.cc)
+            carry = 1 - self.c1 * (1 - correction) - self.cm * self.signed.sum()
+            selected = steps[order]
+            matrix = (
+                carry * self.matrix
+                + self.c1 * np.outer(self.shape_path, self.shape_path)
+                + self.cm * ((weights * selected.T) @ selected)
+            )
+            self.matrix = 0.5 * (matrix + matrix.T)
