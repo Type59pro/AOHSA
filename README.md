@@ -2,7 +2,7 @@
 
 AOHSA（Adaptive Octopus Hunting Search Algorithm）用于求解有界、连续、确定性的最小化问题。差分、协方差、方向搜索和局部捕获四条触腕共享当前最优点，各自保留搜索状态。调度器根据近期改进和实际开销调整评价预算，在搜索停滞时部分重置较弱的触腕。
 
-[快速开始](#快速开始) · [CEC 对比](#cec-对比) · [逐函数结果](docs/cec-functions.csv) · [逐次运行数据](docs/cec-runs.csv)
+[快速开始](#快速开始) · [CEC 对比](#cec-对比) · [逐函数结果](docs/cec-functions.csv) · [逐次运行数据](docs/cec-runs.csv) · [MITNC-1.0 许可证](#许可证)
 
 ## 快速开始
 
@@ -198,3 +198,9 @@ assert sum(result.stage_evaluations.values()) == result.evaluations == 25_000
 在 1,170 次 30 维运行中，差分种群峰值的中位数为 **81**，其中 479 次达到 270。合并所有差分更新批次（含截断批次），平均每批实际评价 **30.64** 个候选点。每次运行的触腕访问次数中位数为 152，完整差分代数中位数为 1,198.5，完整协方差批数中位数为 1,455.5。代数和批数均按一次运行内的所有组汇总。
 
 [逐次预算记录](docs/cec-budget.csv)与逐次运行数据顺序一致。`initial_peak` 和 `parent_peak` 分别表示各组初始差分种群的最大值和运行中的差分种群峰值。`de_full`、`cov_full` 统计完整更新，`de_partial`、`cov_partial` 统计预算截断的批次。`visits` 是触腕访问次数，`resets` 是部分重置指令数。核对总额时只需将四个触腕的 `*_calls` 和 `other_calls` 相加，初始化和扩群等明细已包含在内。
+
+## 许可证
+
+本仓库的 AOHSA 源代码和测试代码采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。第三方依赖沿用各自的许可证。
+
+许可证第 2 条将 Anthropic 及该条定义的相关方排除在授权范围外。独立用户仍可为与 Anthropic 无关的自身用途选择工具和服务。再分发时须保留版权声明、许可声明和第 2 条，衍生作品也须遵守该条款。
