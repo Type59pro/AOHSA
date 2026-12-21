@@ -17,6 +17,8 @@ class Hunt:
         self.start = self.last = self.restart = s.ne
         self.horizon = s.remaining
         self.unit = max(28, round(min(88 * s.n, max(10 * s.n, 0.021 * self.horizon))))
+        if s.population is not None:
+            self.unit = max(self.unit, s.population.size)
         self.operators = [kind() for kind in OPERATORS]
         self.iteration = 0
         self.spent = np.zeros(4, dtype=int)
@@ -115,6 +117,9 @@ class Hunt:
     def _visit(self, i):
         s = self.s
         operator, cap = self.operators[i], self.unit
+        if s.population is not None and i < 2:
+            # Budget whole batches where possible. The last one can be partial.
+            cap -= cap % s.population.size
         # A full local measurement needs a quadratic number of calls.
         args = (self,)
         if i == 2:
@@ -154,9 +159,13 @@ class Hunt:
                 self.spent[i] += calls
                 self.counters.visits[i] += 1
                 self.counters.gains[i] += int(s.best < old)
+        if s.population is not None:
+            s.population.admit(s)
         self._score(i, old, before, calls)
 
     def run(self):
+        if self.s.population is not None:
+            self.s.population.admit(self.s)
         try:
             while self.s.remaining:
                 if self.iteration == 2:

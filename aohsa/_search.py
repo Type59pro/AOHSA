@@ -81,6 +81,8 @@ class Search:
         self._objective_settings = None
         self.rng = np.random.default_rng(rng)
         self.ne = 0
+        self.population = None
+        self.round_best = None
         self.best = math.inf
         self.x = self.point = None
         self.curve = []
@@ -141,6 +143,8 @@ class Search:
             self.best = y
             self.steps.append(self.ne)
             self.curve.append(y)
+        if self.round_best is not None and self.ne % self.population.size == 0:
+            self.round_best.append(self.best)
         return y
 
     def test(self, x):

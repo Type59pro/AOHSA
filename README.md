@@ -2,7 +2,7 @@
 
 AOHSA minimizes deterministic, continuous functions over bounded domains. Four search arms share the best solution found so far while maintaining their own search states. The scheduler allocates function evaluations to differential evolution, covariance adaptation, directional search, and local capture based on recent improvements and the cost of each arm. When progress stalls, it can partially reset an underperforming arm.
 
-[Quick start](#quick-start) · [CEC benchmarks](#cec-benchmarks) · [Results by function](docs/cec-functions.csv) · [Run data](docs/cec-runs.csv) · [License](#license)
+[Quick start](#quick-start) · [Fixed population](#fixed-population) · [CEC benchmarks](#cec-benchmarks) · [Results by function](docs/cec-functions.csv) · [Run data](docs/cec-runs.csv) · [License](#license)
 
 ## Quick start
 
@@ -40,9 +40,86 @@ assert sum(result.stage_evaluations.values()) == result.evaluations == 25_000
 - **Budget and reproducibility.** `max_evals` counts actual calls to the objective. Pass an integer seed to `rng` to reproduce a search trajectory in the same numerical environment.
 - **Search history.** `fitness_curve` and `improvement_evaluations` record the initial fitness and each strict improvement together with the corresponding evaluation count. `arm_evaluations` reports the cost of the four arms in the order `differential`, `covariance`, `directional`, `local`. The solver accounts for shared work such as grouping separately.
 
-## Population sizes and evaluation budget
+## Fixed population
 
-**All arms share a single `max_evals` budget per run.** Each call to the objective for one candidate costs one function evaluation (FE). This includes initialization, population expansion, restarts, finite differences, grouping, line searches, and final refinement. The solver truncates the last batch to fit the remaining budget. When it splits the variables into groups, it searches them sequentially and evaluates the full objective through the [same counter](aohsa/_search.py).
+Use `population_size` and `max_iter` together for a fixed population. These arguments replace `max_evals`. The solver accepts integer sizes of at least four and a positive integer round count.
+
+| Scenario | Population | Rounds including initialization | Objective calls |
+| --- | ---: | ---: | ---: |
+| A | 30 | 1,000 | 30,000 |
+| B | 100 | 3,000 | 300,000 |
+
+The following example uses the objective from the quick start.
+
+```python
+for size, rounds in [(30, 1_000), (100, 3_000)]:
+    result = solve(
+        objective,
+        dim=30,
+        bounds=[(-3.0, 3.0)] * 30,
+        population_size=size,
+        max_iter=rounds,
+        rng=42,
+    )
+    stats = result.arm_diagnostics
+    assert result.evaluations == sum(result.stage_evaluations.values()) == size * rounds
+    assert stats["rounds"] == len(stats["round_best"]) == rounds
+    assert stats["round_best"][-1] == result.target.fitness
+```
+
+A round counts exactly one population's worth of objective calls. The first round evaluates the initial population. Later rounds can span multiple search operations, and an arm visit can span multiple rounds. The solver records the best value at each round boundary in `round_best`.
+
+All four arms share [one population](aohsa/_population.py) of $N$ evaluated parents. Differential updates and restarts replace parents in place without expansion, shrinkage, or an external donor archive. The covariance arm proposes batches of $N$ trials, with a partial batch allowed at a budget boundary. Directional and local searches use temporary probes. Improvements from any arm enter the shared population through the best solution found so far.
+
+When a group search changes the active coordinates, it reuses the same slots. It evaluates the anchor and charges the other $N-1$ candidates to `projection`. The diagnostic `rebases` counts these changes. Single-coordinate searches and groups with too little budget for a population update use local probes.
+
+### Fixed-population tuning
+
+The [trial data](docs/fixed-trials.csv) compare fixed-population parameter settings for AOHSA. Profile A uses the original scheduling parameters with the fixed population, shared slots, and full-size covariance batches described above. Both budgets use the same parameters. We measured every objective call independently and checked the best value after every $N$ calls.
+
+We tuned on CEC2017 F3, F5, F7, F10, F12, F15, F18, F21, F24 and F28, CEC2019 F2, F4 and F8, and CEC2020 F2, F5 and F9. Within each phase we scored errors below $10^{-8}$ as zero, averaged the errors across seeds, then ranked the settings within each function and budget. Each function and budget carries equal weight. Exact ties share the average rank.
+
+- **Screen and Refine.** We screened eight settings on seeds 94001–94002, then compared eight settings on seeds 94003–94005. Profile I had the best mean rank in the second phase (3.891). On the other 33 functions with seeds 96101–96105 it won 17, tied 18, and lost 31 comparisons against A across the two budgets. We rejected I.
+- **Radius.** We kept the original scheduling parameters and tested five initial covariance step sizes with seeds 94301–94304. Profile M (0.075) had the best mean rank at 2.719, compared with 2.984 for A. The step size is relative to the width of each coordinate's search interval. Restarts retain their own scale rules.
+- **Confirm.** We compared the selected radius with A using paired seeds 96201–96203 on the 33 functions from the previous validation and all 30 CEC2014 functions in 30 dimensions. CEC2014 was held out of this tuning process. The other 33 functions were reused with new seeds. These are small-sample comparisons.
+
+**Both fixed-population scenarios use profile A.** Across 126 function–budget pairs, M and A both had a mean rank of 1.500. M reached the target in 115 of 378 runs, compared with 120 for A. We retained the initial covariance step size of 0.19. The 3,336 trials across all phases do not establish a consistent advantage for the alternative settings.
+
+| Confirmation set | Population | M wins / ties / losses vs. A | A hits | M hits |
+| --- | ---: | ---: | ---: | ---: |
+| CEC2017, CEC2019, CEC2020 | 30 | 17 / 7 / 9 | 22 / 99 | 21 / 99 |
+| CEC2017, CEC2019, CEC2020 | 100 | 8 / 15 / 10 | 44 / 99 | 40 / 99 |
+| CEC2014 | 30 | 8 / 6 / 16 | 24 / 90 | 23 / 90 |
+| CEC2014 | 100 | 12 / 10 / 8 | 30 / 90 | 31 / 90 |
+
+For wins and losses we compared the mean errors for each function and budget, counting differences within $10^{-8}$ as ties. A hit means a single run finished below $10^{-8}$ absolute error. The CSV records raw absolute errors, individual arm costs, and the total call count including shared work. The [benchmark protocol](#benchmark-protocol) lists the dimensions and bounds for the original three suites. CEC2014 used $[-100,100]$ on each axis and reference value $100i$ for function $F_i$.
+
+<details>
+<summary>Hyperparameter settings for all 16 profiles</summary>
+
+Each row lists changes from A. The visit allowance and restart patience are fractions of the current search budget after reserving final refinement. Dimension limits, whole batches, and the minimum wait of 2.5 visit allowances still apply. The reseed fraction controls how many differential parents can be replaced on a partial restart. The local allowance is the fraction used to calculate the local arm's visit cap.
+
+| Profile | Parameters |
+| --- | --- |
+| A | Initial differential scale and crossover 0.50 and 0.77. Visit allowance 2.1%, patience 6.4%, reseed 71%. Final reserve 6%, late phase after 82%, local allowance 9.5%. |
+| B | Scale 0.42, crossover 0.95 |
+| C | Scale 0.64, crossover 0.42 |
+| D | Visit allowance 1.2%, patience 4%, reseed 46% |
+| E | Visit allowance 3.9%, patience 9.6%, reseed 82% |
+| F | Early arm shares for unstructured problems 60%, 21%, 10%, 9%. End this phase at 40% and start adapting shares at 26%. |
+| G | Final reserve 12%, late phase after 71%, local allowance 14.5% |
+| H | Final reserve 2.5%, late phase after 91%, local allowance 5.5%. End the early phase for unstructured problems at 72%. |
+| I | Combine E and G |
+| J | Combine B and E |
+| K | Final reserve 9%, late phase after 77%, local allowance 12% |
+| L | Scale 0.55, crossover 0.60, visit allowance 3%, patience 8%, reseed 75% |
+| M, N, O, P | Initial covariance step size 0.075, 0.02, 0.005, or 0.001 respectively. Profiles A–L use 0.19. |
+
+</details>
+
+## Adaptive population and evaluation budget
+
+Use `max_evals` alone for adaptive population sizes. **All arms share a single budget per run in both modes.** Each call to the objective for one candidate costs one function evaluation (FE). This includes initialization, population expansion, restarts, finite differences, grouping, line searches, and final refinement. The solver truncates the last batch to fit the remaining budget. When it splits the variables into groups, it searches them sequentially and evaluates the full objective through the [same counter](aohsa/_search.py).
 
 Let $d$ be the number of active dimensions and $H$ the number of evaluations available for the [current search](aohsa/arms/_groups.py) after reserving a budget for final refinement. For grouped searches, both quantities refer to the current group. The examples below assume a single 30-dimensional search with a sufficiently large budget.
 
@@ -57,6 +134,8 @@ Let $d$ be the number of active dimensions and $H$ the number of evaluations ava
 The scheduler visits one arm at a time. A visit can span multiple generations, so arm visits, differential generations, and covariance batches measure different things. For example, a method that initializes 50 individuals and evaluates 50 new candidates per generation can complete 1,999 generations within 100,000 FEs. Extra candidates per generation reduce that count. Matching the number of FEs lets us compare solution quality after the same number of objective calls. Matrix operations and runtime can still vary across methods.
 
 ## CEC benchmarks
+
+The 40-method comparison below used the [adaptive solver at commit 8bf9f28](https://github.com/Type59pro/AOHSA/tree/8bf9f28/aohsa). Its rankings and plots apply only to that 100,000-FE experiment. The two fixed-population scenarios have separate budgets and results.
 
 **AOHSA placed first among 40 methods with a mean rank of 2.867 at 100,000 evaluations per run.** It had the lowest mean error outright on 24 of 49 functions and tied for the lowest on four more. AOHSA reached the target in 493 of 1,470 runs (33.54%). L-SHADE had the second-highest hit rate at 174 of 1,470 runs (11.84%).
 
@@ -180,7 +259,7 @@ The suites contain similar functions, and some function families informed algori
 
 **Function numbering and bounds.** We used the published C/C++ implementations. CEC2017 follows the C++ source numbering and excludes the original F2 (Sum of Different Powers). The [revised report](https://github.com/P-N-Suganthan/CEC2017-BoundContrained/blob/master/Definitions%20of%20%20CEC2017%20benchmark%20suite%20final%20version%20updated.pdf) labels Zakharov as F2. It appears here as F3 and is included in the results. CEC2017 and CEC2020 use bounds of $[-100,100]$ for every coordinate. CEC2019 uses each function's specified bounds. Solvers received only the objective, dimension, bounds, budget, and random seed or generator. Reference values were used only for scoring after each run.
 
-**Frozen solver.** We froze the [AOHSA source files](docs/aohsa.sha256) before rerunning all 58,800 trials. Each of the 40 methods completed 1,470 runs of exactly 100,000 objective calls, for a total of 5.88 billion calls. All 5,880 final values for the original four methods matched the previous experiment. The tuning study left the parameters unchanged. We did not use these benchmark results to select parameters.
+**Frozen solver.** We froze the [adaptive solver source files](https://github.com/Type59pro/AOHSA/blob/8bf9f28/docs/aohsa.sha256) before rerunning all 58,800 trials. Each of the 40 methods completed 1,470 runs of exactly 100,000 objective calls, for a total of 5.88 billion calls. All 5,880 final values for the original four methods matched the previous experiment. The original tuning study left the parameters unchanged. We did not use these benchmark results to select parameters.
 
 **Implementations.** Four competitors used MinionPy 2.1.1 with default settings (jSO, ARRDE, BIPOP-aCMA-ES, and IMODE). The other 35 used MEALPY 3.0.2 implementations from the repository's original list. The [configuration table](docs/cec-methods.csv) maps each label to its implementation and parameters. For example, DE uses JADE and SHADE uses L-SHADE. The results apply to these specific configurations.
 
@@ -188,7 +267,7 @@ The suites contain similar functions, and some function families informed algori
 
 **Budget enforcement.** An external counter tracked the best value within budget and limited the final batch to the remaining evaluations. If a competing solver stopped early, the runner incremented the seed and restarted it with the unused budget, retaining the best value so far. HCO proposed 2,181 nonfinite candidates across 668 runs. The runner intercepted each one before calling the objective and restarted the solver with the remaining budget. All affected runs remain in the results, which limits how we can interpret HCO's performance.
 
-**Environment.** The `AOHSA` Conda environment used Python 3.11.18, NumPy 2.4.6, and SciPy 1.17.1. Independent runs executed in parallel with one BLAS thread per run. Timings describe the implementations in this environment. To verify the frozen solver files, run `sha256sum -c docs/aohsa.sha256` from the repository root.
+**Environment.** The `AOHSA` Conda environment used Python 3.11.18, NumPy 2.4.6, and SciPy 1.17.1. Independent runs executed in parallel with one BLAS thread per run. Timings describe the implementations in this environment. To verify the solver files in your checkout, run `sha256sum -c docs/aohsa.sha256` from the repository root.
 
 ### Benchmark data
 

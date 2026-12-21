@@ -75,10 +75,8 @@ class Differential:
     def _reseed(self, s, hunt):
         """Retain leaders, displaced parents, and the learned parameter bank."""
         rng = s.rng
-        ids = np.argsort(-self.costs)[
-            : min(s.remaining, round(0.71 * len(self.points)))
-        ]
-        count = len(ids)
+        count = min(s.remaining, round(0.71 * len(self.points)))
+        ids = np.argsort(-self.costs)[:count]
         shape = (count, s.n)
         radius = 10.0 ** rng.uniform(-3.5, -0.62, (count, 1))
         mask = rng.random(shape) < rng.uniform(0.15, 1.0, (count, 1))
@@ -121,7 +119,7 @@ class Differential:
             prey = _prey(x, order)[rng.permutation(size) % 4]
             guide += 0.06 * (1 - phase) * (prey - guide)
         a, b = _donors(rng, size, len(self.archive), order)
-        peer = np.concatenate((x, self.archive))[b]
+        peer = np.concatenate((x, self.archive))[b] if len(self.archive) else x[b]
         diff = scale[:, None] * (guide - x + x[a] - peer)
         mask = rng.random(x.shape) < cross[:, None]
         mask[np.arange(size), rng.integers(s.n, size=size)] = True
@@ -136,27 +134,33 @@ class Differential:
         return trial, scale, cross
 
     def __call__(self, s, hunt):
-        initial = min(hunt.horizon / 132, 4 * s.n)
-        if self.points is None:
-            population = s.rng.random((max(10, round(initial)), s.n))
-            if s.x is not None:
-                population[0] = s.x
-            self.costs = s.batch(population)
-            self.points = population
-            self.archive = np.empty((0, s.n))
-        if hunt.broad:
-            initial = min(hunt.horizon / 99, 9 * s.n)
-            self._broaden(s, hunt, initial)
-            # A reset still clears the allocation score. If this population
-            # is replacing parents, let those changes propagate first.
-            if (
-                self.renew
-                and self.last_replacement is not None
-                and s.ne - self.last_replacement
-                < max(2 * hunt.unit, 0.17 * hunt.horizon)
-            ):
-                self.renew = False
-                hunt.counters.protected += 1
+        pool = s.population
+        if pool is not None:
+            # All arms share these slots. There is no external donor archive.
+            if self.points is None:
+                self.points, self.costs = pool.points, pool.costs
+                self.archive = np.empty((0, s.n))
+        else:
+            initial = min(hunt.horizon / 132, 4 * s.n)
+            if self.points is None:
+                population = s.rng.random((max(10, round(initial)), s.n))
+                if s.x is not None:
+                    population[0] = s.x
+                self.costs = s.batch(population)
+                self.points = population
+                self.archive = np.empty((0, s.n))
+            if hunt.broad:
+                initial = min(hunt.horizon / 99, 9 * s.n)
+                self._broaden(s, hunt, initial)
+        # Let recent replacements propagate before resetting a broad search.
+        if (
+            hunt.broad
+            and self.renew
+            and self.last_replacement is not None
+            and s.ne - self.last_replacement < max(2 * hunt.unit, 0.17 * hunt.horizon)
+        ):
+            self.renew = False
+            hunt.counters.protected += 1
         if self.renew:
             self._reseed(s, hunt)
         independent = hunt.broad and hunt.phase < 0.58
@@ -165,25 +169,27 @@ class Differential:
             self.points[worst], self.costs[worst] = s.x, s.best
 
         while s.remaining:
-            phase = hunt.phase**0.62 if hunt.broad else hunt.phase
-            floor = 10 if hunt.broad else 7
-            size = max(floor, round((1 - phase) * initial + floor * phase))
             order = self.costs.argsort()
-            if size < len(order):
-                self.points = self.points[order[:size]]
-                self.costs = self.costs[order[:size]]
-                order = np.arange(size)
+            if pool is None:
+                phase = hunt.phase**0.62 if hunt.broad else hunt.phase
+                floor = 10 if hunt.broad else 7
+                size = max(floor, round((1 - phase) * initial + floor * phase))
+                if size < len(order):
+                    self.points = self.points[order[:size]]
+                    self.costs = self.costs[order[:size]]
+                    order = np.arange(size)
             trial, scale, cross = self._generate(s, hunt, order)
             values = s.batch(trial[: s.remaining])
             ids = np.flatnonzero(values < self.costs[: len(values)])
             if len(ids):
                 self.last_replacement = s.ne
-                self.archive = np.concatenate([self.archive, self.points[ids]])
-                cap = round(1.8 * len(self.points))
-                if len(self.archive) > cap:
-                    self.archive = self.archive[
-                        s.rng.choice(len(self.archive), cap, replace=False)
-                    ]
+                if pool is None:
+                    self.archive = np.concatenate([self.archive, self.points[ids]])
+                    cap = round(1.8 * len(self.points))
+                    if len(self.archive) > cap:
+                        self.archive = self.archive[
+                            s.rng.choice(len(self.archive), cap, replace=False)
+                        ]
                 with np.errstate(over="ignore"):
                     gain = self.costs[ids] - values[ids]
                 self.history.update(scale[ids], cross[ids], gain)

@@ -82,10 +82,17 @@ def _visit(s, ids, cap, counters):
                     steps=21,
                 )
                 section.attempt(49, polish, high=1e-4, low=1e-13)
-        else:
+        elif s.population is None:
             _run(section, counters)
+        elif section.remaining >= s.population.size:
+            with s.population.project(section, ids, s.x):
+                _run(section, counters)
+        else:
+            _finish(section)
     finally:
         # Charge the parent for every evaluation on this slice.
+        if s.population is not None:
+            s.population.admit(s)
         s.starts.extend(section.starts)
         s.arm_counts += section.arm_counts
         for name, cost in section.counts.items():

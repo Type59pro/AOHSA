@@ -1,15 +1,145 @@
 """Regression checks for the public AOHSA solver."""
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from aohsa import ARMS, ArmResult, solve
 from aohsa.arms import solve_arms
+from aohsa.arms._covariance import Covariance
+from aohsa.arms._differential import Differential
 from aohsa.release import solve as release_solve
 
 
 class TestAOHSA(unittest.TestCase):
+    def test_fixed_population_budgets(self):
+        for size, rounds in [(30, 1000), (100, 3000)]:
+            with self.subTest(size=size):
+                self.check_fixed_budget(size, rounds)
+
+    def check_fixed_budget(self, size, rounds):
+        calls, best, checkpoints = 0, np.inf, []
+        pools, batches = set(), set()
+
+        def loss(x):
+            return (x[0] - 2 * x[1]) ** 2 + (x[2] + x[3]) ** 2 + x[4] ** 2
+
+        def objective(x):
+            nonlocal calls, best
+            calls += 1
+            y = loss(x)
+            best = min(best, y)
+            if calls % size == 0:
+                checkpoints.append(best)
+            return y
+
+        generate = Differential._generate
+        initialize = Covariance._initialize
+
+        def check_parents(arm, state, hunt, order):
+            pools.add(state.population)
+            self.assertIs(arm.points, state.population.points)
+            self.assertIs(arm.costs, state.population.costs)
+            self.assertEqual(arm.points.shape, (size, state.n))
+            self.assertEqual(len(arm.archive), 0)
+            return generate(arm, state, hunt, order)
+
+        def check_covariance(arm, state):
+            initialize(arm, state)
+            pools.add(state.population)
+            batches.add(arm.count)
+
+        with (
+            patch.object(Differential, "_generate", check_parents),
+            patch.object(Covariance, "_initialize", check_covariance),
+        ):
+            result = solve(
+                objective,
+                5,
+                [(-1, 1)] * 5,
+                population_size=size,
+                max_iter=rounds,
+                rng=27,
+            )
+            stats = result.arm_diagnostics
+            self.assertEqual(len(pools), 1)
+            pool = pools.pop()
+            self.assertEqual(pool.points.shape, (size, 5))
+            np.testing.assert_allclose(
+                pool.costs, loss(2 * pool.points.T - 1), atol=1e-14
+            )
+            self.assertEqual(pool.costs.min(), best)
+            self.assertEqual(batches, {size})
+            self.assertEqual(calls, size * rounds)
+            self.assertEqual(result.evaluations, calls)
+            self.assertEqual(sum(result.stage_evaluations.values()), calls)
+            self.assertEqual(result.stage_evaluations["initialization"], size)
+            self.assertEqual(
+                result.stage_evaluations["projection"],
+                stats["rebases"] * (size - 1),
+            )
+            self.assertEqual(
+                sum(result.arm_evaluations), result.stage_evaluations["population"]
+            )
+            self.assertTrue(all(result.arm_evaluations))
+            self.assertEqual(result.target.fitness, best)
+            self.assertEqual(stats["round_best"], checkpoints)
+            self.assertEqual(stats["rounds"], rounds)
+            self.assertEqual(stats["population_size"], size)
+            self.assertGreaterEqual(stats["rebases"], 2)
+            self.assertEqual(stats["expanded"], 0)
+            self.assertGreater(sum(stats["resets"]), 0)
+
+    def test_fixed_population_inputs(self):
+        for options in [
+            {},
+            {"population_size": 30},
+            {"max_iter": 30},
+            {"population_size": 3, "max_iter": 1},
+            {"population_size": 30, "max_iter": 0},
+            {"population_size": 30, "max_iter": 1, "max_evals": 30},
+            {"population_size": 30.5, "max_iter": 1},
+        ]:
+            with (
+                self.subTest(options=options),
+                self.assertRaises((TypeError, ValueError)),
+            ):
+                solve(sum, 1, [(0, 1)], **options)
+
+    def test_fixed_population_short_runs(self):
+        for n, rounds, box in [
+            (30, 1, [(0, 1)] * 5),
+            (100, 4, [(2, 2)] * 3),
+            (4, 11, [(-1, 1)]),
+            (9, 90, [(0, 1)] * 7),
+        ]:
+            options = {"population_size": n, "max_iter": rounds, "rng": 734}
+            result = solve(sum, len(box), box, **options)
+            repeated = solve(sum, len(box), box, **options)
+            self.assertEqual(result.evaluations, n * rounds)
+            self.assertEqual(sum(result.stage_evaluations.values()), n * rounds)
+            self.assertEqual(result.arm_diagnostics, repeated.arm_diagnostics)
+            self.assertEqual(
+                result.arm_diagnostics["round_best"][-1], result.target.fitness
+            )
+
+    def test_fixed_population_full_space(self):
+        def objective(x):
+            return (x @ x) + 0.1 * x.sum() ** 2
+
+        with patch.object(Differential, "_broaden", side_effect=AssertionError):
+            result = solve(
+                objective, 12, [(-3, 4)] * 12, population_size=30, max_iter=350, rng=42
+            )
+        diagnostics = result.arm_diagnostics
+        self.assertEqual(diagnostics["groups"], 0)
+        self.assertEqual(diagnostics["rebases"], 0)
+        self.assertEqual(diagnostics["expanded"], 0)
+        self.assertEqual(result.evaluations, 10_500)
+        self.assertEqual(result.target.fitness, objective(result.solution))
+        self.assertLess(result.target.fitness, 1e-8)
+
     def test_public_imports(self):
         self.assertIs(solve, solve_arms)
         self.assertIs(solve, release_solve)

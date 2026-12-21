@@ -37,7 +37,9 @@ class Covariance:
         self.scale_path = np.zeros(n)
         self.shape_path = np.zeros(n)
         count = int(4 + 3 * math.log(n))
-        self.count = count + count % 2
+        self.count = (
+            s.population.size if s.population is not None else count + count % 2
+        )
         self.parents = self.count // 2
         ranks = math.log(self.parents + 0.5) - np.log(np.arange(self.count) + 1)
         positive = ranks[: self.parents]
