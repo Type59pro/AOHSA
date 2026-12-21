@@ -1,0 +1,81 @@
+method,library,implementation,population,nominal_epochs,parameters,rounds,objective_calls,notes
+AOHSA,AOHSA,aohsa.solve,30,,"population_size=30, max_iter=1000",1000,30000,Fixed shared population. No resizing or external differential donor archive.
+jSO,Minion C++ 2.1.1,jSO,30,,upstream defaults with fixed-population constraints,1000,30000,Set initial and minimum populations to N. Disable donor archive.
+ARRDE,Minion C++ 2.1.1,ARRDE,30,,upstream defaults with fixed-population constraints,1000,30000,Remove dimension floor and reduction. Keep N through restarts. Disable donor archive. Retain restart history.
+BIPOP-aCMA-ES,Minion C++ 2.1.1,BIPOP_aCMAES,30,,upstream defaults with fixed-population constraints,1000,30000,Fix lambda to N in both restart regimes. Retain step size and restart logic.
+IMODE,Minion C++ 2.1.1,IMODE,30,,upstream defaults with fixed-population constraints,1000,30000,Set initial and minimum populations to N. Disable donor archive. Charge local search.
+GA,MEALPY 3.0.2,mealpy.evolutionary_based.GA.BaseGA,30,999,"pc=0.9, pm=0.05",1000,30000,
+DE,MEALPY 3.0.2,mealpy.evolutionary_based.DE.JADE,30,999,"miu_f=0.5, miu_cr=0.5, pt=0.1, ap=0.1",1000,30000,Clear JADE donor archive before each update.
+PSO,MEALPY 3.0.2,mealpy.swarm_based.PSO.AIW_PSO,30,999,"c1=2.05, c2=2.05, alpha=0.4",1000,30000,
+AOA,MEALPY 3.0.2,mealpy.math_based.AOA.OriginalAOA,30,999,"alpha=5, miu=0.5, moa_min=0.2, moa_max=0.9",1000,30000,
+ABC,MEALPY 3.0.2,mealpy.swarm_based.ABC.OriginalABC,30,500,n_limits=50,1000,30000,
+WOA,MEALPY 3.0.2,mealpy.swarm_based.WOA.HI_WOA,30,999,feedback_max=10,1000,30000,
+GSKA,MEALPY 3.0.2,mealpy.human_based.GSKA.DevGSKA,30,999,"pb=0.1, kr=0.9",1000,30000,
+MVO,MEALPY 3.0.2,mealpy.physics_based.MVO.DevMVO,30,999,"wep_min=0.2, wep_max=1.0",1000,30000,
+HS,MEALPY 3.0.2,mealpy.music_based.HS.DevHS,30,999,"c_r=0.95, pa_r=0.05",1000,30000,
+BMO,MEALPY 3.0.2,mealpy.bio_based.BMO.OriginalBMO,30,999,pl=4,1000,30000,
+IWO,MEALPY 3.0.2,mealpy.bio_based.IWO.OriginalIWO,30,185,"seed_min=3, seed_max=9, exponent=3, sigma_start=0.6, sigma_end=0.01",1000,30000,
+SOA,MEALPY 3.0.2,mealpy.bio_based.SOA.DevSOA,30,999,fc=2,1000,30000,
+VCS,MEALPY 3.0.2,mealpy.bio_based.VCS.DevVCS,30,333,"lamda=0.5, sigma=0.3",1000,30000,For N=100 use an exact integer factorial before log1p to avoid signed integer overflow.
+MA,MEALPY 3.0.2,mealpy.evolutionary_based.MA.OriginalMA,30,167,"pc=0.85, pm=0.15, p_local=0.5, max_local_gens=10, bits_per_param=4",1000,30000,
+SHADE,MEALPY 3.0.2,mealpy.evolutionary_based.SHADE.L_SHADE,30,999,"miu_f=0.5, miu_cr=0.5",1000,30000,Set n_min to N. Clear donor archive before each update.
+BRO,MEALPY 3.0.2,mealpy.human_based.BRO.DevBRO,30,555,threshold=3,1000,30000,
+CHIO,MEALPY 3.0.2,mealpy.human_based.CHIO.DevCHIO,30,999,"brr=0.15, max_age=10",1000,30000,
+HCO,MEALPY 3.0.2,mealpy.human_based.HCO.OriginalHCO,30,999,"wfp=0.65, wfv=0.05, c1=1.4, c2=1.4",1000,30000,"Skip nonfinite proposals and restart on remaining budget, retaining best."
+QSA,MEALPY 3.0.2,mealpy.human_based.QSA.DevQSA,30,333,defaults,1000,30000,
+SSDO,MEALPY 3.0.2,mealpy.human_based.SSDO.OriginalSSDO,30,999,defaults,1000,30000,
+TOA,MEALPY 3.0.2,mealpy.human_based.TOA.OriginalTOA,30,252,defaults,1000,30000,
+CGO,MEALPY 3.0.2,mealpy.math_based.CGO.OriginalCGO,30,250,defaults,1000,30000,
+GBO,MEALPY 3.0.2,mealpy.math_based.GBO.OriginalGBO,30,999,"pr=0.5, beta_min=0.2, beta_max=1.2",1000,30000,
+SHIO,MEALPY 3.0.2,mealpy.math_based.SHIO.OriginalSHIO,30,999,defaults,1000,30000,
+PSS,MEALPY 3.0.2,mealpy.math_based.PSS.OriginalPSS,30,999,"acceptance_rate=0.8, sampling_method=LHS, seeded LHS",1000,30000,Seed the Latin hypercube sampler.
+NRO,MEALPY 3.0.2,mealpy.physics_based.NRO.OriginalNRO,30,333,defaults,1000,30000,
+EO,MEALPY 3.0.2,mealpy.physics_based.EO.AdaptiveEO,30,967,defaults,1000,30000,
+FOX,MEALPY 3.0.2,mealpy.swarm_based.FOX.DevFOX,30,999,"c1=0.18, c2=0.82, pp=0.5",1000,30000,
+MGO,MEALPY 3.0.2,mealpy.swarm_based.MGO.OriginalMGO,30,250,defaults,1000,30000,
+SCSO,MEALPY 3.0.2,mealpy.swarm_based.SCSO.OriginalSCSO,30,999,defaults,1000,30000,
+ZOA,MEALPY 3.0.2,mealpy.swarm_based.ZOA.OriginalZOA,30,500,defaults,1000,30000,
+JA,MEALPY 3.0.2,mealpy.swarm_based.JA.DevJA,30,999,defaults,1000,30000,
+GTO,MEALPY 3.0.2,mealpy.swarm_based.GTO.Matlab101GTO,30,17,defaults,1000,30000,
+FFA,MEALPY 3.0.2,mealpy.swarm_based.FFA.OriginalFFA,30,34,"gamma=0.001, beta_base=2, alpha=0.2, alpha_damp=0.99, delta=0.05, exponent=2",1000,30000,Discard appended duplicate of the incumbent after each update to retain N agents.
+SRSR,MEALPY 3.0.2,mealpy.swarm_based.SRSR.OriginalSRSR,30,462,defaults,1000,30000,
+AOHSA,AOHSA,aohsa.solve,100,,"population_size=100, max_iter=3000",3000,300000,Fixed shared population. No resizing or external differential donor archive.
+jSO,Minion C++ 2.1.1,jSO,100,,upstream defaults with fixed-population constraints,3000,300000,Set initial and minimum populations to N. Disable donor archive.
+ARRDE,Minion C++ 2.1.1,ARRDE,100,,upstream defaults with fixed-population constraints,3000,300000,Remove dimension floor and reduction. Keep N through restarts. Disable donor archive. Retain restart history.
+BIPOP-aCMA-ES,Minion C++ 2.1.1,BIPOP_aCMAES,100,,upstream defaults with fixed-population constraints,3000,300000,Fix lambda to N in both restart regimes. Retain step size and restart logic.
+IMODE,Minion C++ 2.1.1,IMODE,100,,upstream defaults with fixed-population constraints,3000,300000,Set initial and minimum populations to N. Disable donor archive. Charge local search.
+GA,MEALPY 3.0.2,mealpy.evolutionary_based.GA.BaseGA,100,2999,"pc=0.9, pm=0.05",3000,300000,
+DE,MEALPY 3.0.2,mealpy.evolutionary_based.DE.JADE,100,2999,"miu_f=0.5, miu_cr=0.5, pt=0.1, ap=0.1",3000,300000,Clear JADE donor archive before each update.
+PSO,MEALPY 3.0.2,mealpy.swarm_based.PSO.AIW_PSO,100,2999,"c1=2.05, c2=2.05, alpha=0.4",3000,300000,
+AOA,MEALPY 3.0.2,mealpy.math_based.AOA.OriginalAOA,100,2999,"alpha=5, miu=0.5, moa_min=0.2, moa_max=0.9",3000,300000,
+ABC,MEALPY 3.0.2,mealpy.swarm_based.ABC.OriginalABC,100,1500,n_limits=50,3000,300000,
+WOA,MEALPY 3.0.2,mealpy.swarm_based.WOA.HI_WOA,100,2999,feedback_max=10,3000,300000,
+GSKA,MEALPY 3.0.2,mealpy.human_based.GSKA.DevGSKA,100,2999,"pb=0.1, kr=0.9",3000,300000,
+MVO,MEALPY 3.0.2,mealpy.physics_based.MVO.DevMVO,100,2999,"wep_min=0.2, wep_max=1.0",3000,300000,
+HS,MEALPY 3.0.2,mealpy.music_based.HS.DevHS,100,2999,"c_r=0.95, pa_r=0.05",3000,300000,
+BMO,MEALPY 3.0.2,mealpy.bio_based.BMO.OriginalBMO,100,2999,pl=4,3000,300000,
+IWO,MEALPY 3.0.2,mealpy.bio_based.IWO.OriginalIWO,100,556,"seed_min=3, seed_max=9, exponent=3, sigma_start=0.6, sigma_end=0.01",3000,300000,
+SOA,MEALPY 3.0.2,mealpy.bio_based.SOA.DevSOA,100,2999,fc=2,3000,300000,
+VCS,MEALPY 3.0.2,mealpy.bio_based.VCS.DevVCS,100,1000,"lamda=0.5, sigma=0.3",3000,300000,For N=100 use an exact integer factorial before log1p to avoid signed integer overflow.
+MA,MEALPY 3.0.2,mealpy.evolutionary_based.MA.OriginalMA,100,500,"pc=0.85, pm=0.15, p_local=0.5, max_local_gens=10, bits_per_param=4",3000,300000,
+SHADE,MEALPY 3.0.2,mealpy.evolutionary_based.SHADE.L_SHADE,100,2999,"miu_f=0.5, miu_cr=0.5",3000,300000,Set n_min to N. Clear donor archive before each update.
+BRO,MEALPY 3.0.2,mealpy.human_based.BRO.DevBRO,100,1667,threshold=3,3000,300000,
+CHIO,MEALPY 3.0.2,mealpy.human_based.CHIO.DevCHIO,100,2999,"brr=0.15, max_age=10",3000,300000,
+HCO,MEALPY 3.0.2,mealpy.human_based.HCO.OriginalHCO,100,2999,"wfp=0.65, wfv=0.05, c1=1.4, c2=1.4",3000,300000,"Skip nonfinite proposals and restart on remaining budget, retaining best."
+QSA,MEALPY 3.0.2,mealpy.human_based.QSA.DevQSA,100,1000,defaults,3000,300000,
+SSDO,MEALPY 3.0.2,mealpy.human_based.SSDO.OriginalSSDO,100,2999,defaults,3000,300000,
+TOA,MEALPY 3.0.2,mealpy.human_based.TOA.OriginalTOA,100,752,defaults,3000,300000,
+CGO,MEALPY 3.0.2,mealpy.math_based.CGO.OriginalCGO,100,750,defaults,3000,300000,
+GBO,MEALPY 3.0.2,mealpy.math_based.GBO.OriginalGBO,100,2999,"pr=0.5, beta_min=0.2, beta_max=1.2",3000,300000,
+SHIO,MEALPY 3.0.2,mealpy.math_based.SHIO.OriginalSHIO,100,2999,defaults,3000,300000,
+PSS,MEALPY 3.0.2,mealpy.math_based.PSS.OriginalPSS,100,2999,"acceptance_rate=0.8, sampling_method=LHS, seeded LHS",3000,300000,Seed the Latin hypercube sampler.
+NRO,MEALPY 3.0.2,mealpy.physics_based.NRO.OriginalNRO,100,1000,defaults,3000,300000,
+EO,MEALPY 3.0.2,mealpy.physics_based.EO.AdaptiveEO,100,2970,defaults,3000,300000,
+FOX,MEALPY 3.0.2,mealpy.swarm_based.FOX.DevFOX,100,2999,"c1=0.18, c2=0.82, pp=0.5",3000,300000,
+MGO,MEALPY 3.0.2,mealpy.swarm_based.MGO.OriginalMGO,100,750,defaults,3000,300000,
+SCSO,MEALPY 3.0.2,mealpy.swarm_based.SCSO.OriginalSCSO,100,2999,defaults,3000,300000,
+ZOA,MEALPY 3.0.2,mealpy.swarm_based.ZOA.OriginalZOA,100,1500,defaults,3000,300000,
+JA,MEALPY 3.0.2,mealpy.swarm_based.JA.DevJA,100,2999,defaults,3000,300000,
+GTO,MEALPY 3.0.2,mealpy.swarm_based.GTO.Matlab101GTO,100,16,defaults,3000,300000,
+FFA,MEALPY 3.0.2,mealpy.swarm_based.FFA.OriginalFFA,100,30,"gamma=0.001, beta_base=2, alpha=0.2, alpha_damp=0.99, delta=0.05, exponent=2",3000,300000,Discard appended duplicate of the incumbent after each update to retain N agents.
+SRSR,MEALPY 3.0.2,mealpy.swarm_based.SRSR.OriginalSRSR,100,1463,defaults,3000,300000,

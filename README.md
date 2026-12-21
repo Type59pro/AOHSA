@@ -2,7 +2,7 @@
 
 AOHSA minimizes deterministic, continuous functions over bounded domains. Four search arms share the best solution found so far while maintaining their own search states. The scheduler allocates function evaluations to differential evolution, covariance adaptation, directional search, and local capture based on recent improvements and the cost of each arm. When progress stalls, it can partially reset an underperforming arm.
 
-[Quick start](#quick-start) · [Fixed population](#fixed-population) · [CEC benchmarks](#cec-benchmarks) · [Results by function](docs/cec-functions.csv) · [Run data](docs/cec-runs.csv) · [License](#license)
+[Quick start](#quick-start) · [Fixed population](#fixed-population) · [Fixed CEC results](#fixed-population-cec-comparison) · [40-method standings](docs/fixed40/README.md) · [Adaptive CEC results](#cec-benchmarks) · [License](#license)
 
 ## Quick start
 
@@ -116,6 +116,25 @@ Each row lists changes from A. The visit allowance and restart patience are frac
 | M, N, O, P | Initial covariance step size 0.075, 0.02, 0.005, or 0.001 respectively. Profiles A–L use 0.19. |
 
 </details>
+
+## Fixed-population CEC comparison
+
+**AOHSA placed second at 30,000 evaluations and first at 300,000 evaluations among 40 fixed-population configurations.** It had the highest target hit rate at both budgets. BIPOP-aCMA-ES led at 30,000 evaluations with a mean rank of 2.439 and placed second at 300,000 with 3.827.
+
+| Population × rounds | Place | Mean rank ↓ | Hits below $10^{-8}$ | Best or tied on | Wins / ties / losses vs. BIPOP-aCMA-ES |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 30 × 1,000 | 2 / 40 | 3.071 | 309 / 1,470 (21.02%) | 27 / 49 | 27 / 1 / 21 |
+| 100 × 3,000 | 1 / 40 | 2.827 | 598 / 1,470 (40.68%) | 32 / 49 | 35 / 2 / 12 |
+
+![Final standings and progress at six evaluation checkpoints for both fixed populations](docs/fixed40/comparison.png)
+
+**Where AOHSA gained ground.** At 75% of the budget, AOHSA ranked third with 30 individuals and fifth with 100. At 30,000 evaluations, the completed short run had a 21.02% hit rate. The longer run had used only 10% of its budget and reached 5.17%. Population size and the planned search schedule both changed, so these results cannot isolate the effect of population size.
+
+**Why the rankings differ from the hit rates.** We ranked each method by its mean error over 30 shared seeds on each function, then averaged those ranks across 49 functions. AOHSA placed 26th and 27th on CEC2019 F2. At the smaller budget, this one function accounted for 25 of the 31 total rank points separating AOHSA from BIPOP-aCMA-ES. We kept it in both standings. The original CEC2017 F2 remains excluded.
+
+**Scope.** Each method had a fixed population of 30 or 100 and exactly 30,000 or 300,000 objective calls, including initialization, restarts and local searches. One round represents $N$ calls. Internal generation counts vary. We constrained methods that normally change population size, including BIPOP-aCMA-ES, jSO and L-SHADE. These results describe the tested configurations. They are separate from the [adaptive benchmark](#cec-benchmarks) and are unofficial.
+
+[All 40 places and protocol](docs/fixed40/README.md) · [Settings](docs/fixed40/settings.csv) · [Function results](docs/fixed40/functions.csv) · [Pairwise comparisons](docs/fixed40/pairs.csv) · [117,600 trials](docs/fixed40/trials.csv.gz)
 
 ## Adaptive population and evaluation budget
 
