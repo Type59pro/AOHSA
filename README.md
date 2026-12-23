@@ -2,7 +2,9 @@
 
 AOHSA minimizes deterministic, continuous functions over bounded domains. Four search arms share the best solution found so far while maintaining their own search states. The scheduler allocates function evaluations to differential evolution, covariance adaptation, directional search, and local capture based on recent improvements and the cost of each arm. When progress stalls, it can partially reset an underperforming arm.
 
-[Quick start](#quick-start) · [Fixed population](#fixed-population) · [CEC2017 by dimension](#cec2017-across-four-dimensions) · [Fixed CEC results](#fixed-population-cec-comparison) · [Adaptive CEC results](#cec-benchmarks) · [License](#license)
+**[CEC2017 results](#cec2017-across-four-dimensions)** · AOHSA ranked first among 40 fixed-population configurations in six of eight scenarios and second in the other two. It achieved the highest target hit rate in all eight.
+
+[Quick start](#quick-start) · [Fixed population](#fixed-population) · [CEC2017 by dimension](#cec2017-across-four-dimensions) · [Three-suite comparison](#fixed-population-cec-comparison) · [Adaptive CEC results](#cec-benchmarks) · [License](#license)
 
 ## Quick start
 
@@ -119,7 +121,9 @@ Each row lists changes from A. The visit allowance and restart patience are frac
 
 ## CEC2017 across four dimensions
 
-**AOHSA ranked first in six of eight scenarios and second in the other two.** It had the highest hit rate in every scenario. Here we compare 40 fixed-population configurations on the same 29 CEC2017 functions at four dimensions. Each method ran 30 shared seeds per function. We reused the 69,600 CEC2017 trials at 30D from the previous comparison and added 208,800 trials at 10D, 50D and 100D. We kept AOHSA's parameters fixed throughout.
+We tested 40 methods on 29 CEC2017 functions (F1 and F3–F30) with 30 shared seeds per function. Each method had **870 runs per scenario**. The two population and round settings allowed exactly 30,000 and 300,000 objective calls per run, including initialization. We kept AOHSA's search parameters fixed.
+
+A **hit** means the final absolute error was below $10^{-8}$. We scored hits as zero, ranked methods by their mean error over the 30 seeds on each function, then averaged the ranks across all 29 functions. Lower mean rank is better.
 
 | Dimension | 30 × 1,000 place | Mean rank ↓ | Hit rate | 100 × 3,000 place | Mean rank ↓ | Hit rate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -130,13 +134,24 @@ Each row lists changes from A. The visit allowance and restart patience are frac
 
 ![AOHSA rankings and absolute error target hit rates at four dimensions and two budgets](docs/dimensions/dimensions.png)
 
-At 100D, AOHSA reached an absolute error below $10^{-8}$ in **6 of 870 runs** at 30,000 calls and **183 of 870** at 300,000 calls. At the larger budget, it beat BIPOP-aCMA-ES on 18 of 29 functions, yet placed second by one rank point across all 29 functions. The paired sign test was inconclusive after Holm correction ($p = 0.265$). Both the population size and the planned evaluation budget changed between scenarios.
+### What changed at 100D?
 
-[Standings and methodology](docs/dimensions/README.md) · [Function results](docs/dimensions/functions.csv) · [Checkpoints](docs/dimensions/checkpoints.csv) · [Pairwise tests](docs/dimensions/pairs.csv) · [Run costs](docs/dimensions/cost.csv)
+At 30,000 calls, AOHSA ranked first but reached the target only six times, all on F1. At 300,000 calls, it reached the target 183 times across ten functions. Both population size and the planned evaluation budget changed, so the gain cannot be attributed to population size alone.
+
+| Method at 100D and 300,000 calls | Place | Mean rank ↓ | Hits / 870 | Functions in the top three |
+| --- | ---: | ---: | ---: | ---: |
+| BIPOP-aCMA-ES | 1 | 1.931 | 8 | 27 / 29 |
+| AOHSA | 2 | 1.966 | 183 | 24 / 29 |
+
+AOHSA had lower mean error than BIPOP-aCMA-ES on 18 of 29 functions. BIPOP-aCMA-ES finished in the top three more often and led by one point in the sum of the 29 ranks (56 versus 57). The paired sign test was inconclusive after Holm correction ($p = 0.265$).
+
+The **278,400 trials** include 69,600 CEC2017 runs at 30D from the [three-suite comparison](#fixed-population-cec-comparison) and 208,800 new runs at 10D, 50D and 100D. Methods that normally resize their populations used fixed sizes in this experiment.
+
+[Standings and methodology](docs/dimensions/README.md) · [All 40 methods by dimension](docs/dimensions/summary.csv) · [Function results](docs/dimensions/functions.csv) · [Checkpoints](docs/dimensions/checkpoints.csv) · [Pairwise tests](docs/dimensions/pairs.csv) · [Run costs](docs/dimensions/cost.csv)
 
 ## Fixed-population CEC comparison
 
-**AOHSA placed second at 30,000 evaluations and first at 300,000 evaluations among 40 fixed-population configurations.** It had the highest target hit rate at both budgets. BIPOP-aCMA-ES led at 30,000 evaluations with a mean rank of 2.439 and placed second at 300,000 with 3.827.
+**Across 49 functions from CEC2017, CEC2019 and CEC2020, AOHSA placed second at 30,000 evaluations and first at 300,000 evaluations among 40 fixed-population configurations.** It had the highest target hit rate at both budgets. BIPOP-aCMA-ES led at 30,000 evaluations with a mean rank of 2.439 and placed second at 300,000 with 3.827.
 
 | Population × rounds | Place | Mean rank ↓ | Hits below $10^{-8}$ | Best or tied on | Wins / ties / losses vs. BIPOP-aCMA-ES |
 | --- | ---: | ---: | ---: | ---: | ---: |
