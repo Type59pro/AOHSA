@@ -83,9 +83,24 @@ class Covariance:
             self.shape_path += math.sqrt(cc * (2 - cc) * self.mass) * direction
         return update
 
+    def opening(self, s):
+        """Start from the ranked parents and release the budget on stagnation."""
+        self._initialize(s)
+        elite = s.population.costs.argsort()[: self.parents]
+        self.center = self.weights @ s.population.points[elite]
+        self.sigma = 0.085
+        self.damping *= 0.75
+        self._sample(s, mirrored=True)
+
     def __call__(self, s, hunt):
         if self.center is None:
             self._initialize(s)
+        self._sample(s, mirrored=False)
+
+    def _sample(self, s, *, mirrored):
+        if mirrored:
+            patience = self.count * (8 + math.sqrt(s.n))
+            last = s.ne
         while s.remaining:
             eig, basis = np.linalg.eigh(self.matrix)
             radii = np.sqrt(np.maximum(eig, eig[-1] * 1e-14 + 1e-30))
@@ -93,11 +108,24 @@ class Covariance:
                 return
             axes = basis * radii
             noise = s.rng.standard_normal((self.count, s.n))
+            if mirrored:
+                # Pair directions within the batch. Odd sizes keep one free draw.
+                noise[-self.parents :] = -noise[: self.parents]
             steps = noise @ axes.T
             trials = np.clip(self.center + self.sigma * steps, 0.0, 1.0)
+            if mirrored and np.any((trials == 0) | (trials == 1)):
+                # Box clipping breaks symmetry. Learn from the evaluated steps.
+                steps = (trials - self.center) / self.sigma
+                noise = (steps @ basis) / radii
+            before = s.best
             values = s.batch(trials[: s.remaining])
             if len(values) < self.count:
                 return
+            if mirrored:
+                if s.best < before:
+                    last = s.ne
+                elif s.ne - last >= patience:
+                    return
 
             order = values.argsort()
             elite = order[: self.parents]

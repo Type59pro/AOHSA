@@ -82,6 +82,12 @@ class TestAOHSA(unittest.TestCase):
             self.assertEqual(
                 sum(result.arm_evaluations), result.stage_evaluations["population"]
             )
+            self.assertEqual(sum(result.start_evaluations), sum(result.arm_evaluations))
+            available = size * rounds - size - result.stage_evaluations["partition"]
+            self.assertGreater(stats["opening"], 0)
+            self.assertLessEqual(stats["opening"], 0.04 * available)
+            self.assertEqual(stats["opening"] % size, 0)
+            self.assertLessEqual(stats["opening"], result.arm_evaluations[1])
             self.assertTrue(all(result.arm_evaluations))
             self.assertEqual(result.target.fitness, best)
             self.assertEqual(stats["round_best"], checkpoints)
@@ -139,6 +145,63 @@ class TestAOHSA(unittest.TestCase):
         self.assertEqual(result.evaluations, 10_500)
         self.assertEqual(result.target.fitness, objective(result.solution))
         self.assertLess(result.target.fitness, 1e-8)
+
+    def test_mirrored_opening_releases_stalled_budget(self):
+        points = []
+
+        def flat(x):
+            points.append(x.copy())
+            return 0.0
+
+        size = 9
+        result = solve(
+            flat, 4, [(0, 1)] * 4, population_size=size, max_iter=500, rng=84
+        )
+        # A flat objective stalls after 8 + sqrt(4) batches, before the 4% cap.
+        self.assertEqual(result.arm_diagnostics["opening"], 10 * size)
+        self.assertEqual(result.start_evaluations[0], 10 * size)
+        self.assertEqual(len(points), 500 * size)
+        self.assertEqual(sum(result.stage_evaluations.values()), len(points))
+        first = size + result.stage_evaluations["partition"]
+        batch = np.asarray(points[first : first + size])
+        # Four opposite pairs and one unpaired sample for an odd population.
+        sums = batch[:4] + batch[-4:]
+        np.testing.assert_allclose(sums, np.tile(sums[0], (4, 1)), atol=1e-14)
+
+    def test_opening_requires_space_and_full_batches(self):
+        for dim, rounds in [(1, 400), (4, 12)]:
+            with self.subTest(dim=dim, rounds=rounds):
+                result = solve(
+                    sum, dim, [(0, 1)] * dim, population_size=7, max_iter=rounds, rng=5
+                )
+                self.assertEqual(result.arm_diagnostics["opening"], 0)
+                self.assertEqual(result.evaluations, 7 * rounds)
+        adaptive = solve(sum, 4, [(0, 1)] * 4, max_evals=800, rng=5)
+        self.assertEqual(adaptive.arm_diagnostics["opening"], 0)
+
+    def test_opening_learns_from_clipped_points(self):
+        from aohsa._population import Population
+        from aohsa._search import Search
+
+        seen = []
+
+        def loss(x):
+            seen.append(x.copy())
+            return float(x @ x)
+
+        state = Search(loss, 3, [(0, 1)] * 3, 12, 123)
+        state.population = Population(state, 6)
+        arm = Covariance()
+        # Force the opening batch across opposite faces of the unit box.
+        noise = np.array([[20, 0, 0], [0, 20, 0], [0, 0, 20]] * 2)
+        with patch.object(state, "rng") as rng:
+            rng.standard_normal.return_value = noise
+            arm.opening(state)
+        trials = np.array(seen[6:])
+        self.assertEqual(len(trials), 6)
+        order = np.sum(trials**2, axis=1).argsort()
+        expected = arm.weights @ trials[order[:3]]
+        np.testing.assert_allclose(arm.center, expected, atol=1e-14)
 
     def test_public_imports(self):
         self.assertIs(solve, solve_arms)

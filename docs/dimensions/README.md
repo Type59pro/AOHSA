@@ -1,5 +1,7 @@
 # CEC2017 across four dimensions
 
+> This report documents the earlier solver at commit `6d9ae3e`. See the [updated comparison](../convergence/README.md) for the current fixed-population solver.
+
 We compared 40 fixed-population configurations on 29 functions at 10, 30, 50 and 100 dimensions. Each scenario used 30 shared seeds per function. The original F2 remains excluded. The rankings here cover CEC2017 alone.
 
 **AOHSA placed first in six scenarios and second in two.** It had the highest hit rate in all eight. The target became harder to reach as dimension increased. At 100D the smaller budget yielded only six hits, all on F1. At the larger budget AOHSA recorded 183 hits across ten functions. Of those, 150 came from F1, F3, F5, F8 and F9, where every seed reached the target.

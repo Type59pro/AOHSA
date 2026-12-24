@@ -8,6 +8,7 @@ from .._local import bfgs, line, polish
 from .._search import UnreliableModel
 from .._structure import partition
 from ._contact import Local
+from ._covariance import Covariance
 from ._hunt import Hunt
 
 
@@ -39,10 +40,10 @@ def _finish(s):
             s.attempt(s.remaining, Local(), None)
 
 
-def _run(s, counters):
+def _run(s, counters, covariance=None):
     cap = s.remaining - int(0.06 * s.remaining)
     with s.allowance(cap):
-        Hunt(s, counters).run()
+        Hunt(s, counters, covariance).run()
     _finish(s)
 
 
@@ -99,8 +100,36 @@ def _visit(s, ids, cap, counters):
             s.counts[name] = s.counts.get(name, 0) + cost
 
 
+def _opening(s, counters, grouped):
+    """Give the full space a bounded first pass before dividing the budget."""
+    if s.population is None or s.n < 2:
+        return None
+    size = s.population.size
+    share = 0.04 if grouped else 0.24
+    batches = int(share * s.remaining / size)
+    if batches < 4:
+        return None
+
+    arm = Covariance()
+    start, old = s.ne, s.best
+    with s.stage("population"), s.numerics():
+        s.attempt(batches * size, arm.opening)
+    calls = s.ne - start
+    if not calls:
+        return None
+    s.starts.append(calls)
+    s.arm_counts[1] += calls
+    counters.opening = calls
+    counters.visits[1] += 1
+    counters.gains[1] += int(s.best < old)
+    s.population.admit(s)
+    return arm
+
+
 def search(s, counters):
     tasks = _groups(s)
+    # Only a full-space hunt can reuse the opening covariance matrix.
+    covariance = _opening(s, counters, bool(tasks))
     if tasks:
         counters.groups += len(tasks)
         reserve = int(0.048 * s.remaining)
@@ -116,11 +145,11 @@ def search(s, counters):
             if cap >= 3 and s.remaining >= 3:
                 _visit(s, g.indices, min(cap, s.remaining), counters)
         if s.remaining > reserve + max(0.1 * total, 24 * s.n):
-            _run(s, counters)
+            _run(s, counters, covariance)
         elif s.remaining:
             _finish(s)
     else:
-        _run(s, counters)
+        _run(s, counters, covariance)
     sample(s)
 
 

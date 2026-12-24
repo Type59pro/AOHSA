@@ -1,5 +1,7 @@
 # Fixed populations on 49 CEC functions
 
+> This report documents the earlier solver at commit `6d9ae3e`. See the [updated comparison](../convergence/README.md) for the current fixed-population solver.
+
 **AOHSA placed second with 30 individuals and first with 100.** It reached the target more often than any other method in both scenarios. At 30,000 evaluations it recorded 309 hits, compared with 34 each for BIPOP-aCMA-ES and IMODE. At 300,000 it recorded 598 hits, followed by 249 for SHADE.
 
 ![Top six by mean rank and progress at six checkpoints](comparison.png)

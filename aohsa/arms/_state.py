@@ -18,9 +18,11 @@ class Counters:
         self.radial = self.valleys = self.plateaus = 0
         self.probes = self.skipped = 0
         self.expanded = self.protected = self.smoothed = 0
+        self.opening = 0
 
     def report(self):
         return {
+            "opening": self.opening,
             "visits": self.visits.tolist(),
             "gains": self.gains.tolist(),
             "resets": self.resets.tolist(),

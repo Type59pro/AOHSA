@@ -11,7 +11,7 @@ OPERATORS = (Differential, Covariance, Directional, Local)
 
 
 class Hunt:
-    def __init__(self, s, counters):
+    def __init__(self, s, counters, covariance=None):
         self.s = s
         self.counters = counters
         self.start = self.last = self.restart = s.ne
@@ -20,6 +20,8 @@ class Hunt:
         if s.population is not None:
             self.unit = max(self.unit, s.population.size)
         self.operators = [kind() for kind in OPERATORS]
+        if covariance is not None:
+            self.operators[1] = covariance
         self.iteration = 0
         self.spent = np.zeros(4, dtype=int)
         self.recent = np.zeros(4)
