@@ -65,6 +65,7 @@ class Differential:
         self.points = None
         self.history = _History()
         self.renew = False
+        self.fraction = 0.71
         self.expanded = False
         self.last_replacement = None
 
@@ -75,7 +76,8 @@ class Differential:
     def _reseed(self, s, hunt):
         """Retain leaders, displaced parents, and the learned parameter bank."""
         rng = s.rng
-        count = min(s.remaining, round(0.71 * len(self.points)))
+        fraction = self.fraction
+        count = min(s.remaining, max(1, round(fraction * len(self.points))))
         ids = np.argsort(-self.costs)[:count]
         shape = (count, s.n)
         radius = 10.0 ** rng.uniform(-3.5, -0.62, (count, 1))
@@ -88,7 +90,10 @@ class Differential:
             n = count // 3
             parents = self.archive[rng.integers(len(self.archive), size=n)]
             trials[:n] = parents + radius[:n] * rng.normal(size=(n, s.n))
-        trials[::4] = rng.random((len(trials[::4]), s.n))
+        if fraction < 0.5:
+            trials = s.x + steps * 0.22
+        else:
+            trials[::4] = rng.random((len(trials[::4]), s.n))
         trials = np.clip(trials, 0.0, 1.0)
         self.costs[ids] = s.batch(trials)
         self.points[ids] = trials

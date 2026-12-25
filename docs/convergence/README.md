@@ -1,6 +1,10 @@
 # Fixed-population convergence study
 
-We changed how AOHSA starts a search when the population size is fixed. The adaptive mode retains its previous search schedule. The [implementation](../../aohsa/arms/_groups.py) uses the same objective counter, search box and parent slots throughout the run.
+## Archived release
+
+These results describe the solver at commit `9badfe1`. See the [opening study](../opening/README.md) and the [current study](../refinement/README.md) for the updated implementation and scores.
+
+We changed how AOHSA starts a search when the population size is fixed. The adaptive mode retains its previous search schedule. The implementation uses the same objective counter, search box and parent slots throughout the run.
 
 ## What changed
 
@@ -27,7 +31,7 @@ The final selection compared the baseline with seven settings. The selected sett
 
 ## Final evaluation
 
-We froze the [solver files](../aohsa.sha256) and ran 8,160 trials in the AOHSA Conda environment. A separate objective counter checked evaluation budgets, recorded six checkpoints, and matched the final incumbent and round diagnostics. Each run used 30 individuals for 1,000 rounds or 100 for 3,000 rounds. The first round includes initialization. The CEC2017 comparison includes 6,960 new runs. The CEC2019 and CEC2020 checks add 1,200. We counted the 30D CEC2017 trials once even though both reports use them.
+We froze the solver files at that revision and ran 8,160 trials in the AOHSA Conda environment. A separate objective counter checked evaluation budgets, recorded six checkpoints, and matched the final incumbent and round diagnostics. Each run used 30 individuals for 1,000 rounds or 100 for 3,000 rounds. The first round includes initialization. The CEC2017 comparison includes 6,960 new runs. The CEC2019 and CEC2020 checks add 1,200. We counted the 30D CEC2017 trials once even though both reports use them.
 
 The original 39 opponents used the identical budgets, seeds, benchmark libraries, and [fixed population settings](../fixed40/settings.csv). Their results were reused from the [three-suite](../fixed40/trials.csv.gz) and [additional CEC2017](../dimensions/additional.csv.gz) archives. The updated AOHSA replaces the old AOHSA in each comparison. This can also change the ranks of other methods. Only AOHSA was rerun. The earlier comparison used [the solver at 6d9ae3e](https://github.com/Type59pro/AOHSA/tree/6d9ae3e/aohsa).
 

@@ -11,6 +11,10 @@ class Covariance:
     def __init__(self):
         self.center = self.previous = None
         self.visited = False
+        self.restart_scale = None
+        self.initial_batches = 0
+        self.stalled = False
+        self.idle = 0
 
     def partial(self):
         if self.center is not None:
@@ -21,7 +25,10 @@ class Covariance:
         n = s.n
         self.center = np.full(n, 0.5) if s.x is None else s.x.copy()
         self.sigma = 0.19
-        if self.visited:
+        if self.restart_scale is not None:
+            self.sigma = self.restart_scale
+            self.restart_scale = None
+        elif self.visited:
             self.sigma = 10.0 ** s.rng.uniform(-3.1, -0.5)
             if s.rng.random() < 0.4:
                 self.center = s.rng.random(n)
@@ -88,9 +95,47 @@ class Covariance:
         self._initialize(s)
         elite = s.population.costs.argsort()[: self.parents]
         self.center = self.weights @ s.population.points[elite]
-        self.sigma = 0.085
         self.damping *= 0.75
+        if self.initial_batches:
+            # Early batches shrink the elite estimate toward the box centre.
+            self.center = 0.5 + 0.4 * (self.center - 0.5)
+            self.sigma = 0.075
+            resolution = min(1.0, s.n / self.parents)
+            self.mix = 0.4 * resolution
+            self.momentum = 0.38 * resolution
+            self.velocity = np.zeros(s.n)
+        else:
+            self.sigma = 0.085
+        self.resume(s)
+
+    def resume(self, s):
+        """Continue the same opening after measuring coordinate interactions."""
         self._sample(s, mirrored=True)
+
+    def _orthogonalize(self, directions):
+        # Keep Gaussian lengths. More than d pairs require separate frames.
+        n = directions.shape[1]
+        for j in range(0, len(directions), n):
+            block = directions[j : j + n]
+            frame, _ = np.linalg.qr(block.T, mode="reduced")
+            block[:] = frame.T * np.linalg.norm(block, axis=1)[:, None]
+
+    def _pair_step(self, step, noise, values):
+        """Blend rank selection with a bounded slope from evaluated pairs."""
+        if not np.isfinite(values).all():
+            return step
+        pairs = self.parents
+        with np.errstate(over="ignore"):
+            delta = values[:pairs] - values[-pairs:]
+        if not np.isfinite(delta).all():
+            return step
+        limit = max(1e-60, 2.5 * np.median(np.abs(delta)))
+        direction = -(np.clip(delta, -limit, limit) @ noise[:pairs])
+        norm = np.linalg.norm(direction)
+        if norm <= 1e-50 or not np.isfinite(norm):
+            return step
+        direction *= np.linalg.norm(step) / norm
+        return (1 - self.mix) * step + self.mix * direction
 
     def __call__(self, s, hunt):
         if self.center is None:
@@ -100,8 +145,9 @@ class Covariance:
     def _sample(self, s, *, mirrored):
         if mirrored:
             patience = self.count * (8 + math.sqrt(s.n))
-            last = s.ne
+            last = s.ne - self.idle
         while s.remaining:
+            early = mirrored and self.iteration < self.initial_batches
             eig, basis = np.linalg.eigh(self.matrix)
             radii = np.sqrt(np.maximum(eig, eig[-1] * 1e-14 + 1e-30))
             if self.sigma * radii[-1] < 1e-14:
@@ -109,6 +155,8 @@ class Covariance:
             axes = basis * radii
             noise = s.rng.standard_normal((self.count, s.n))
             if mirrored:
+                if early:
+                    self._orthogonalize(noise[: self.parents])
                 # Pair directions within the batch. Odd sizes keep one free draw.
                 noise[-self.parents :] = -noise[: self.parents]
             steps = noise @ axes.T
@@ -125,12 +173,23 @@ class Covariance:
                 if s.best < before:
                     last = s.ne
                 elif s.ne - last >= patience:
+                    self.stalled = True
                     return
+                self.idle = s.ne - last
 
             order = values.argsort()
             elite = order[: self.parents]
             step = self.weights @ noise[elite]
-            update = self._move(axes @ step, basis @ step)
+            if early:
+                step = self._pair_step(step, noise, values)
+            direction = axes @ step
+            if early:
+                origin = self.center
+                self.velocity = self.momentum * self.velocity + self.sigma * direction
+            update = self._move(direction, basis @ step)
+            if early:
+                # Keep the paths and covariance tied to the measured step.
+                self.center = np.clip(origin + 1.88 * self.velocity, 0.0, 1.0)
             weights = self.signed.copy()
             tail = noise[order[self.parents :]]
             weights[self.parents :] *= s.n / (

@@ -34,6 +34,10 @@ class Hunt:
         self.structured = False
         self.corrected = False
         self.memory = []
+        self.stale = 0
+        self.last_seen = np.zeros(4)
+        self.reward = np.full(4, 0.35)
+        self.scale = None
 
     @property
     def phase(self):
@@ -71,6 +75,12 @@ class Hunt:
     def _priorities(self):
         target = self._weights()
         warm = 0.47 if self.broad else 0.27
+        if self.s.population is not None and self.phase >= 0.5 * warm:
+            age = np.minimum((self.iteration - self.last_seen) / 12, 1)
+            utility = 0.55 * self.reward + 0.45 * self.rates
+            utility = (utility + 0.11 * age) ** 2 / (1 + 0.10 * self.strikes)
+            target = 0.56 * target + 0.44 * utility / max(1e-15, utility.sum())
+            return target * (self.recent.sum() + 1) - self.recent
         if self.phase < warm:
             return -(self.spent + 1) / target
         learned = self.rates**2
@@ -91,6 +101,7 @@ class Hunt:
         effort = calls / self.unit
         if self.s.best < old:
             self.last = self.s.ne
+            self.stale = 0
             self.strikes[i] = 0.0
             records = len(self.s.steps) - before
             score = 0.58 + 0.42 * min(1.0, records / (6 * max(0.35, effort)))
@@ -98,6 +109,16 @@ class Hunt:
             self.strikes[i] += max(0.4, effort)
             score = 0.04
         self.rates[i] += (1 - 0.77 ** max(0.7, effort)) * (score - self.rates[i])
+        if self.s.population is not None:
+            self.last_seen[i] = self.iteration
+            gain = (old - self.s.best) / max(effort, 0.25) if np.isfinite(old) else 0
+            quality = 0.0
+            if gain > 0 and np.isfinite(gain):
+                if self.scale is None:
+                    self.scale = gain
+                quality = gain / (gain + self.scale)
+                self.scale = 0.72 * self.scale + 0.28 * gain
+            self.reward[i] = 0.67 * self.reward[i] + 0.33 * quality
         self.recent *= 0.92**effort
         self.recent[i] += effort
 
@@ -109,6 +130,22 @@ class Hunt:
             return
         priority = self.strikes + 0.4 * (1 - self.rates)
         i = np.argmax(priority)
+        if self.s.population is not None:
+            self.stale += 1
+            spread = np.sqrt(self.s.population.points.var(axis=0).mean())
+            self.restart = self.s.ne
+            if (self.stale == 1 and spread > 0.012) or self.phase > 0.92:
+                # Switch arms first when enough different parents remain.
+                self.ready[i] = self.iteration + 3
+                self.recent[i] *= 1.1
+                self.counters.protected += 1
+                return
+            if spread < 0.012 and self.stale <= 2:
+                i = 0 if self.stale == 1 else 1
+            if i == 0:
+                self.operators[i].fraction = 0.32 if self.stale <= 2 else 0.70
+            if i == 1 and self.stale <= 2:
+                self.operators[i].restart_scale = float(np.clip(spread, 0.001, 0.06))
         self.operators[i].partial()
         self.ready[i] = 0
         self.rates[i] = 0.39
@@ -165,7 +202,26 @@ class Hunt:
             s.population.admit(s)
         self._score(i, old, before, calls)
 
-    def run(self):
+    def resume(self, s):
+        """Rebase visit clocks on the new section and use its fresh parents."""
+        shift = s.ne - self.offset
+        self.s = s
+        self.start += shift
+        self.last += shift
+        self.restart += shift
+        self.horizon = s.ne - self.start + s.remaining
+        self.operators[0].last_replacement = None
+        self.operators[3].previous = s.best
+        self.alignment = None
+
+    def suspend(self):
+        """Keep learned directions and step histories, releasing the shared slots."""
+        self.offset = self.s.ne
+        self.operators[0].points = self.operators[0].costs = None
+        self.s = None
+
+    def run(self, *, explore=False):
+        start_spent = int(self.spent.sum())
         if self.s.population is not None:
             self.s.population.admit(self.s)
         try:
@@ -177,10 +233,21 @@ class Hunt:
                         or self.alignment is not None
                         or self.basis is not None
                     )
+                if explore and self.iteration > 4 and self.phase >= 0.28:
+                    explore = False
+                    s = self.s
+                    if not self.structured and s.n >= 2:
+                        from ._forage import forage
+
+                        with s.stage("forage"), s.numerics():
+                            s.attempt(s.remaining, forage, self.horizon)
+                        s.population.admit(s)
+                        if not s.remaining:
+                            break
                 if self.iteration > 4:
                     self._renew()
                 self._visit(self._select())
                 self.iteration += 1
         finally:
-            if self.spent.sum():
-                self.s.starts.append(int(self.spent.sum()))
+            if self.spent.sum() > start_spent:
+                self.s.starts.append(int(self.spent.sum()) - start_spent)

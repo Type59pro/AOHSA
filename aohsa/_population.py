@@ -26,12 +26,15 @@ class Population:
         Coordinates outside the last group are constant. Resample the
         other slots here to restore diversity, charging every new point.
         """
-        self.rebases += 1
-        self.points = section.rng.random((self.size, section.n))
-        self.points[0] = section.x
-        self.costs[0] = section.best
+        # Keep full-sized parents valid if the objective raises during projection.
+        points = section.rng.random((self.size, section.n))
+        points[0] = section.x
+        anchor_cost = section.best
         with section.stage("projection"):
-            self.costs[1:] = section.batch(self.points[1:])
+            self.costs[1:] = section.batch(points[1:])
+        self.costs[0] = anchor_cost
+        self.points = points
+        self.rebases += 1
         section.population = self
         try:
             yield

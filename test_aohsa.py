@@ -6,9 +6,12 @@ from unittest.mock import patch
 import numpy as np
 
 from aohsa import ARMS, ArmResult, solve
+from aohsa._search import Search
 from aohsa.arms import solve_arms
 from aohsa.arms._covariance import Covariance
 from aohsa.arms._differential import Differential
+from aohsa.arms._forage import _reflect
+from aohsa.arms._polynomial import quadratic, quartic
 from aohsa.release import solve as release_solve
 
 
@@ -162,11 +165,79 @@ class TestAOHSA(unittest.TestCase):
         self.assertEqual(result.start_evaluations[0], 10 * size)
         self.assertEqual(len(points), 500 * size)
         self.assertEqual(sum(result.stage_evaluations.values()), len(points))
-        first = size + result.stage_evaluations["partition"]
+        first = size
         batch = np.asarray(points[first : first + size])
         # Four opposite pairs and one unpaired sample for an odd population.
         sums = batch[:4] + batch[-4:]
         np.testing.assert_allclose(sums, np.tile(sums[0], (4, 1)), atol=1e-14)
+
+    def test_opening_precedes_partition_and_reuses_evaluations(self):
+        from aohsa.arms import _groups
+
+        first_probe = []
+        values = []
+        partition = _groups.partition
+
+        def measured_partition(s):
+            first_probe.append(s.ne)
+            return partition(s)
+
+        def loss(x):
+            value = float(x @ x)
+            values.append(value)
+            return value
+
+        size, rounds, dim = 30, 1000, 100
+        with patch.object(_groups, "partition", measured_partition):
+            result = solve(
+                loss,
+                dim,
+                [(-1, 1)] * dim,
+                population_size=size,
+                max_iter=rounds,
+                rng=17,
+            )
+        self.assertEqual(len(first_probe), 1)
+        self.assertGreaterEqual(first_probe[0], 300)
+        self.assertLess(min(values[:300]), min(values[:size]))
+        self.assertEqual(len(values), size * rounds)
+        stats = result.arm_diagnostics
+        self.assertEqual(stats["round_best"][9], min(values[:300]))
+        available = len(values) - size - result.stage_evaluations["partition"]
+        share = 0.04 if stats["groups"] else 0.24
+        self.assertLessEqual(stats["opening"], share * available)
+        self.assertEqual(sum(result.stage_evaluations.values()), len(values))
+
+    def test_partition_does_not_reset_opening_patience(self):
+        from aohsa._population import Population
+        from aohsa._search import Search
+        from aohsa.arms._groups import _opening
+        from aohsa.arms._state import Counters
+
+        size = 9
+        s = Search(lambda x: 0.0, 6, [(0, 1)] * 6, 251 * size, 84)
+        counters = Counters()
+        s.population = Population(s, size)
+        arm = _opening(s, counters)
+        self.assertEqual(counters.opening, 8 * size)
+        with s.stage("partition"):
+            s.batch(s.rng.random((50, s.n)))
+        self.assertIs(_opening(s, counters, False, arm), arm)
+        # Eleven consecutive batches with no improvement across both passes.
+        self.assertEqual(counters.opening, 11 * size)
+        self.assertEqual(s.starts, [8 * size, 3 * size])
+        self.assertEqual(s.ne, 12 * size + 50)
+
+    def test_orthogonal_pairs_keep_lengths_in_partial_frames(self):
+        arm = Covariance()
+        directions = np.random.default_rng(123).normal(size=(8, 3))
+        lengths = np.linalg.norm(directions, axis=1)
+        arm._orthogonalize(directions)
+        np.testing.assert_allclose(np.linalg.norm(directions, axis=1), lengths)
+        for start in range(0, len(directions), 3):
+            group = directions[start : start + 3]
+            gram = group @ group.T
+            np.testing.assert_allclose(gram, np.diag(gram.diagonal()), atol=1e-14)
 
     def test_opening_requires_space_and_full_batches(self):
         for dim, rounds in [(1, 400), (4, 12)]:
@@ -306,6 +377,31 @@ class TestAOHSA(unittest.TestCase):
         ):
             self.counted((-np.ones(3), np.ones(3)), 3821, loss)
 
+    def test_failed_projection_preserves_parent_context(self):
+        from aohsa._population import Population
+        from aohsa._search import ObjectiveError, Search
+        from aohsa.arms._groups import _Group, _visit
+        from aohsa.arms._state import Counters
+
+        calls = 0
+
+        def fail_on_second_projected_trial(x):
+            nonlocal calls
+            calls += 1
+            if calls == 7:
+                raise ValueError("projection failed")
+            return -float(calls)
+
+        state = Search(fail_on_second_projected_trial, 4, [(0, 1)] * 4, 64, 27)
+        state.population = Population(state, 4)
+        group = _Group(np.array([0, 2]), 1.0, 1.0)
+        with self.assertRaises(ObjectiveError) as error:
+            _visit(state, group, 60, Counters())
+        self.assertIsInstance(error.exception.__cause__, ValueError)
+        self.assertEqual(str(error.exception.__cause__), "projection failed")
+        self.assertEqual(state.population.points.shape, (4, 4))
+        self.assertEqual(state.population.costs.min(), state.best)
+
     def test_objective_exceptions(self):
         calls = 0
 
@@ -357,6 +453,108 @@ class TestAOHSA(unittest.TestCase):
         b = solve(sum, 2, ([-2.0, 2.0], [-1.0, 3.0]), max_evals=300, rng=41)
         np.testing.assert_array_equal(a.solution, b.solution)
         self.assertEqual(a.fitness_curve, b.fitness_curve)
+
+
+class TestFixedRefinement(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(15)
+        self.n = 7
+        self.target = rng.uniform(0.16, 0.84, self.n)
+        self.frame = np.eye(self.n) + rng.normal(size=(self.n, self.n)) * 0.3 / np.sqrt(
+            self.n
+        )
+
+    def state(self, objective, calls=3000):
+        return Search(objective, self.n, [(0, 1)] * self.n, calls, 5)
+
+    def test_quadratic_group_cost_and_rejection(self):
+        def bowl(x):
+            z = self.frame @ (x - self.target)
+            return z @ z
+
+        state = self.state(bowl)
+        state.attempt(state.remaining, quadratic)
+        self.assertEqual(state.ne, (self.n + 1) * (self.n + 2) // 2 + 8)
+        np.testing.assert_allclose(state.x, self.target, atol=1e-11)
+
+        state = self.state(lambda x: bowl(x) + x[0] ** 3)
+        state.attempt(state.remaining, quadratic)
+        self.assertEqual(state.ne, 7)
+
+    def test_nonorthogonal_quartic(self):
+        def valley(x):
+            z = self.frame @ (x - self.target)
+            return np.sum(z**2 + z**4) + 0.4 * (z[1:] ** 2 @ z[:-1])
+
+        cap = 4 * self.n**2 + 10 * self.n + 15
+        state = self.state(valley, cap)
+        self.assertTrue(state.attempt(cap, quartic))
+        self.assertEqual(state.ne, cap)
+        self.assertLess(state.best, 1e-15)
+        self.assertEqual(state.best, valley(state.point))
+
+        # A three-way cubic interaction violates the fitted pairwise model.
+        state = self.state(lambda x: valley(x) + np.prod((self.frame @ x)[:3]))
+        self.assertFalse(state.attempt(cap, quartic))
+        self.assertLess(state.ne, cap)
+
+    def test_mirror_requires_consistent_centers(self):
+        def ripples(x):
+            z = x - self.target
+            return np.sum(1 - np.cos(21 * z) + z**2)
+
+        state = self.state(ripples)
+        self.assertTrue(state.attempt(116 * self.n, _reflect))
+        np.testing.assert_allclose(state.x, self.target, atol=1e-10)
+        state = self.state(lambda x: np.exp(x[0]) + x[1:].sum())
+        self.assertFalse(state.attempt(116 * self.n, _reflect))
+        self.assertLess(state.ne, 2 * 116)
+
+    def test_probes_stop_at_allowance(self):
+        points = []
+
+        def loss(x):
+            points.append(x)
+            return x @ x
+
+        for operation in (quadratic, quartic, _reflect):
+            with self.subTest(operation=operation.__name__):
+                points.clear()
+                state = self.state(loss)
+                state.attempt(5, operation)
+                self.assertEqual(len(points), 5)
+                self.assertEqual(state.ne, 5)
+                self.assertEqual(state.remaining, 2995)
+
+    def test_restarts_share_the_population_budget(self):
+        history = []
+
+        def objective(x):
+            y = (
+                np.cos(12 * x + 3 * np.roll(x, 1)).sum()
+                + np.sin(17 * x * x).sum()
+                + 0.2 * (x @ x)
+            )
+            history.append(y)
+            return y
+
+        result = solve(
+            objective,
+            self.n,
+            [(0, 1)] * self.n,
+            population_size=10,
+            max_iter=600,
+            rng=101,
+        )
+        self.assertEqual(len(history), 6000)
+        self.assertGreater(result.stage_evaluations["forage"], 116 * self.n)
+        self.assertEqual(sum(result.stage_evaluations.values()), 6000)
+        self.assertEqual(
+            sum(result.arm_evaluations), result.stage_evaluations["population"]
+        )
+        np.testing.assert_array_equal(
+            result.arm_diagnostics["round_best"], np.minimum.accumulate(history)[9::10]
+        )
 
 
 if __name__ == "__main__":
