@@ -2,6 +2,8 @@
 
 AOHSA minimizes deterministic, continuous functions over bounded domains. Four search arms share the best solution found so far while maintaining their own search states. The scheduler allocates function evaluations to differential evolution, covariance adaptation, directional search, and local capture based on recent improvements and the cost of each arm. When progress stalls, it can partially reset an underperforming arm.
 
+**Frozen candidate `v2026.12.26-rc1`.** The [fixed-population update](docs/grouped-search/README.md) rechecks variable interactions on locally linear regions and reuses evaluated starting points. On CEC2019 F2 it reached the target on all 30 archived seeds at each budget. The adaptive `max_evals` schedule is unchanged.
+
 **[CEC2017 results](#cec2017-across-four-dimensions)** · AOHSA placed first among 40 fixed-population configurations in all eight scenarios at the final budget. Its mean final rank was **1.655**, with **2,078 target hits in 6,960 runs**. The [earlier published results](docs/dimensions/README.md) at `6d9ae3e` recorded six first places, a mean rank of 2.420 and 1,748 hits.
 
 [Quick start](#quick-start) · [Fixed population](#fixed-population) · [CEC2017 by dimension](#cec2017-across-four-dimensions) · [Three-suite comparison](#fixed-population-cec-comparison) · [Adaptive CEC results](#cec-benchmarks) · [License](#license)
@@ -73,7 +75,7 @@ A round counts exactly one population's worth of objective calls. The first roun
 
 All four arms share [one population](aohsa/_population.py) of $N$ evaluated parents. Differential updates and restarts replace parents in place without expansion, shrinkage, or an external donor archive. The covariance arm proposes batches of $N$ trials, with a partial batch allowed at a budget boundary. Directional and local searches use temporary probes. Improvements from any arm enter the shared population through the best solution found so far.
 
-When a group search changes the active coordinates, it reuses the same slots. It evaluates the anchor and charges the other $N-1$ candidates to `projection`. The diagnostic `rebases` counts these changes. Single-coordinate searches and groups with too little budget for a population update use local probes.
+When a group search changes the active coordinates, it reuses the same slots. It evaluates the anchor or reuses its known value at the same full point, then charges the other $N-1$ candidates to `projection`. The diagnostic `rebases` counts these changes. Single-coordinate searches and groups with too little budget for a population update use local probes.
 
 ### Early covariance search
 
@@ -81,7 +83,9 @@ After evaluating the shared population, AOHSA starts a [whole-space search](aohs
 
 The opening uses up to 3.4% of the available calls before grouping. Its two passes together use at most 4% of the budget left after initialization and grouping on grouped problems, or 24% otherwise. Both passes share one covariance model and one stall counter. The opening stops after $\lceil 8 + \sqrt{d} \rceil$ batches without improvement. The diagnostic `arm_diagnostics["opening"]` counts these calls within the covariance arm's total.
 
-For groups with enough budget, the solver first scouts each group, then revisits groups using observed improvement per call. Each revisit re-evaluates the projected parents. When progress stalls, the scheduler considers population spread before switching arms or reseeding. See the [experiment and budget accounting](docs/opening/README.md) for the selection criteria and validation results.
+For groups with enough budget, the default schedule first scouts each group, then revisits groups using observed improvement per call. Each revisit evaluates the projected parents in their new context. When progress stalls, the scheduler considers population spread before switching arms or reseeding. See the [experiment and budget accounting](docs/opening/README.md) for the selection criteria and validation results.
+
+If [symmetric probes](aohsa/arms/_affine.py) reveal locally constant slopes that differ across parents, AOHSA rechecks the groups, fits local planes and retains covariance information across group visits. If the check fails, the solver can skip repeated evaluations of the incumbent to cover the probe cost. The diagnostics `rejected_probes` and `reused_anchors` record both counts. All calls to the objective count toward the evaluation cap.
 
 ### Refinement within the fixed budget
 
@@ -152,7 +156,7 @@ Each row lists changes from A. The visit allowance and restart patience are frac
 | 75% | 2.022 | 1.631 | 3.384 | 1,800 | 164 / 8 / 60 |
 | 100% | 2.050 | 1.655 | 3.472 | 2,078 | 166 / 9 / 57 |
 
-“Previous” in the tables and chart refers to the [paired covariance opening study](docs/opening/README.md). The latest refinement improved mean final rank from 2.050 to 1.655 and added 290 hits. All 6,960 runs matched the previous objective values at both 1% and 10% of the budget.
+“Previous” in the CEC2017 tables and chart refers to the [paired covariance opening study](docs/opening/README.md). The [subsequent refinement](docs/refinement/README.md) improved mean final rank from 2.050 to 1.655 and added 290 hits. The frozen candidate retained those final values and all six mean ranks. Four CEC2017 trials differed at 10% of the budget and matched again by 25%.
 
 Only AOHSA was rerun. Each AOHSA version competed separately against the same 39 archived configurations. The BIPOP-aCMA-ES rank uses the updated field. Each row covers 29 functions, four dimensions and two budgets. Wins and losses compare mean errors in these 232 cells, with differences of at most $10^{-8}$ counted as ties.
 
@@ -173,32 +177,32 @@ Only AOHSA was rerun. Each AOHSA version competed separately against the same 39
 
 **Scoring.** We used F1 and F3–F30, excluding the original CEC2017 F2. Each method ran 30 shared seeds per function, giving 870 runs per scenario. We counted absolute errors below $10^{-8}$ as hits and scored them as zero. We ranked methods by the mean error over seeds on each function, averaged exact ties and gave all functions equal weight. A lower mean rank is better. The two scenarios change both population size and planned budget.
 
-[Experiment and tuning details](docs/refinement/README.md) · [All 40 methods](docs/refinement/standings.csv) · [Function results](docs/refinement/functions.csv) · [Checkpoints](docs/refinement/checkpoints.csv) · [Paired comparisons](docs/refinement/pairs.csv)
+[Experiment details](docs/grouped-search/README.md) · [All 40 methods](docs/grouped-search/standings.csv) · [Function results](docs/grouped-search/functions.csv) · [Checkpoints](docs/grouped-search/checkpoints.csv) · [Paired comparisons](docs/grouped-search/pairs.csv)
 
 ## Fixed-population CEC comparison
 
-This comparison covers CEC2017 at 30D, CEC2019 at its prescribed dimensions and CEC2020 at 30D. Each method used 30 shared seeds on each of 49 functions. The CEC2017 rows reuse the 30D results above. We also ran the updated solver on 1,200 CEC2019 and CEC2020 trials. The other 39 methods retain their original [settings](docs/fixed40/settings.csv) and trials.
+This comparison covers CEC2017 at 30D, CEC2019 at its prescribed dimensions and CEC2020 at 30D. Each method used 30 shared seeds on each of 49 functions. The baseline is the [refinement at `cb8e310`](docs/refinement/README.md). The frozen candidate and the baseline were ranked separately against the same 39 archived [configurations](docs/fixed40/settings.csv).
 
-| Population × rounds | Suite | Place / 40 | Previous rank ↓ | AOHSA rank ↓ | Previous hits | AOHSA hits |
+| Population × rounds | Suite | Place / 40 | Baseline rank ↓ | AOHSA rank ↓ | Baseline hits | AOHSA hits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 30 × 1,000 | CEC2017 | 1 | 1.828 | 1.552 | 159 / 870 | 216 / 870 |
-| 30 × 1,000 | CEC2019 | 2 | 4.150 | 4.350 | 132 / 300 | 137 / 300 |
+| 30 × 1,000 | CEC2017 | 1 | 1.552 | 1.552 | 216 / 870 | 216 / 870 |
+| 30 × 1,000 | CEC2019 | 1 | 4.350 | 2.550 | 137 / 300 | 167 / 300 |
 | 30 × 1,000 | CEC2020 | 1 | 1.400 | 1.400 | 48 / 300 | 48 / 300 |
-| 30 × 1,000 | **Overall** | 1 | 2.214 | 2.092 | 339 / 1,470 | 401 / 1,470 |
-| 100 × 3,000 | CEC2017 | 1 | 2.138 | 1.914 | 319 / 870 | 329 / 870 |
-| 100 × 3,000 | CEC2019 | 1 | 3.000 | 3.500 | 212 / 300 | 201 / 300 |
-| 100 × 3,000 | CEC2020 | 1 | 1.450 | 1.550 | 83 / 300 | 83 / 300 |
-| 100 × 3,000 | **Overall** | 1 | 2.173 | 2.163 | 614 / 1,470 | 613 / 1,470 |
+| 30 × 1,000 | **Overall** | 1 | 2.092 | 1.724 | 401 / 1,470 | 431 / 1,470 |
+| 100 × 3,000 | CEC2017 | 1 | 1.914 | 1.914 | 329 / 870 | 329 / 870 |
+| 100 × 3,000 | CEC2019 | 1 | 3.500 | 2.900 | 201 / 300 | 226 / 300 |
+| 100 × 3,000 | CEC2020 | 1 | 1.550 | 1.550 | 83 / 300 | 83 / 300 |
+| 100 × 3,000 | **Overall** | 1 | 2.163 | 2.041 | 613 / 1,470 | 638 / 1,470 |
 
-The combined mean rank improved in both scenarios. CEC2019 mean rank worsened in both, and CEC2019 F3 lost 11 hits at the larger budget. On CEC2020 the larger-budget rank changed from 1.450 to 1.550 with the same number of hits.
+All 55 additional hits came from CEC2019 F2, which influenced development. Across both fixed-population studies, 4,505 AOHSA trials were rerun. The other 3,655 trials followed an unchanged ungrouped search path and retained their recorded values.
 
 These are unofficial results for fixed-population implementations. Methods that usually change population size, including BIPOP-aCMA-ES, jSO and L-SHADE, were constrained to the same population as AOHSA. The CEC2017 functions were used during development.
 
-[Three-suite results](docs/refinement/suites.csv) · [Results by function](docs/refinement/suite-functions.csv) · [Updated AOHSA trials](docs/refinement/trials.csv.gz) · [Earlier three-suite report](docs/fixed40/README.md) · [Earlier dimensional report](docs/dimensions/README.md)
+[Three-suite results](docs/grouped-search/suites.csv) · [Results by function](docs/grouped-search/suite-functions.csv) · [Frozen AOHSA trials](docs/grouped-search/trials.csv.gz) · [Earlier three-suite report](docs/fixed40/README.md) · [Earlier dimensional report](docs/dimensions/README.md)
 
 ### Additional checks on CEC2014 and BBOB
 
-These [paired checks](docs/refinement/README.md#other-suites) compare the two AOHSA versions separately from the 40-method standings. The counts below cover both budgets at the final evaluation.
+These [historical paired checks](docs/refinement/README.md#other-suites) compare the covariance opening and refinement studies. They predate the current freeze. The counts below cover both budgets at the final evaluation.
 
 | Suite | Dimensions | Lower / tied / higher mean error | Previous hits | AOHSA hits |
 | --- | --- | ---: | ---: | ---: |

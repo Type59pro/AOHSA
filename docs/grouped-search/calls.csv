@@ -1,0 +1,13 @@
+panel,population,suite,trials,triggers,rejected_probes,reused_anchors
+Archive,30,CEC2017,1972,0,4004,4004
+Archive,30,CEC2019,96,0,180,180
+Archive,30,CEC2020,155,0,326,326
+Archive,100,CEC2017,1971,0,3912,3912
+Archive,100,CEC2019,96,0,164,164
+Archive,100,CEC2020,155,0,316,316
+New seeds,30,CEC2017,312,0,652,652
+New seeds,30,CEC2019,12,0,24,24
+New seeds,30,CEC2020,20,0,42,42
+New seeds,100,CEC2017,64,0,126,126
+New seeds,100,CEC2019,3,0,6,6
+New seeds,100,CEC2020,5,0,8,8

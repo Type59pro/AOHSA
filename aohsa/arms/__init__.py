@@ -53,5 +53,10 @@ def solve_arms(
             rounds=len(state.round_best),
             round_best=state.round_best,
             rebases=state.population.rebases,
+            rejected_probes=counters.probe_cost,
+            reused_anchors=counters.reused,
+            affine_patches=state.affine_patches,
+            regrouped=state.regrouped,
+            joint_search=state.joint_search,
         )
     return state.result(diagnostics)

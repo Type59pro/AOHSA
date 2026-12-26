@@ -7,6 +7,7 @@ import numpy as np
 from .._local import bfgs, line, polish
 from .._search import UnreliableModel
 from .._structure import partition
+from . import _affine
 from ._contact import Local
 from ._covariance import Covariance
 from ._hunt import Hunt
@@ -39,10 +40,12 @@ def _describe(s, groups, exponent):
     return sorted(targets, key=lambda group: -group.contrast)
 
 
-def _finish(s):
+def _finish(s, probe_cost=0):
     if np.isfinite(s.best):
+        # Keep the planned BFGS share if not all probes could replace
+        # anchor calls. The outer allowance still caps actual evaluations.
         with s.stage("capture"), s.numerics():
-            s.attempt(0.73 * s.remaining, bfgs)
+            s.attempt(0.73 * (s.remaining + probe_cost), bfgs)
             s.attempt(s.remaining, polish, high=3e-5, low=1e-12)
             s.attempt(s.remaining, Local(), None)
 
@@ -87,6 +90,27 @@ def _scout(section, g, counters):
             section.attempt(section.remaining, bfgs)
 
 
+def _track(section, g, counters, scout):
+    """Keep the covariance and scale across both visits to an affine block."""
+    if g.model is None:
+        g.model = Covariance()
+        g.model._initialize(section)
+        g.model.sigma = 1e-6
+        g.model.damping *= 0.57
+    start, old = section.ne, section.best
+    share = 1.0 if scout else 0.94
+    with section.stage("population"), section.numerics():
+        section.attempt(share * section.remaining, g.model._sample, mirrored=False)
+    cost = section.ne - start
+    if cost:
+        section.starts.append(cost)
+        section.arm_counts[1] += cost
+        counters.visits[1] += 1
+        counters.gains[1] += int(section.best < old)
+    if section.remaining:
+        _finish(section)
+
+
 def _cooperate(section, g, counters, hold):
     """Run one group with a shared phase clock across its two main visits."""
     if hold:
@@ -104,14 +128,21 @@ def _cooperate(section, g, counters, hold):
         _run(section, counters, g.model)
 
 
-def _visit(s, g, cap, counters, scout=False, hold=0):
+def _visit(s, g, cap, counters, scout=False, hold=0, reuse=False):
     """Use the best full vector as context, returning any unused allowance."""
     ids = g.indices
-    section = s.section(ids, s.x, cap)
+    section = s.section(ids, s.x, cap - int(reuse))
     anchor = s.x[ids]
     try:
-        with section.stage("anchor"):
-            old = section.test(anchor)
+        if reuse:
+            # Filling this slice with the incumbent yields the same full point.
+            # Initialize its local search without calling the objective again.
+            section.x = anchor.copy()
+            section.point = anchor.copy()
+            old = section.best = s.best
+        else:
+            with section.stage("anchor"):
+                old = section.test(anchor)
         n = section.n
         # Check nearly quadratic groups before the main visit, reserving
         # enough calls to re-evaluate every projected parent.
@@ -143,7 +174,9 @@ def _visit(s, g, cap, counters, scout=False, hold=0):
             _run(section, counters)
         elif section.remaining >= s.population.size:
             with s.population.project(section, ids, s.x):
-                if scout:
+                if s.affine_patches:
+                    _track(section, g, counters, scout)
+                elif scout:
                     _scout(section, g, counters)
                 else:
                     _cooperate(section, g, counters, hold)
@@ -208,8 +241,13 @@ def _measure_visit(s, g, cap, counters, **options):
     if cap < 3:
         return
     before, at, steps = s.best, s.ne, len(s.steps)
-    _visit(s, g, cap, counters, **options)
-    cost = s.ne - at
+    # Charge one already evaluated probe to this visit in place of the
+    # repeated anchor. Only the scheduler uses the combined visit cost.
+    reuse = counters.reused < counters.probe_cost
+    if reuse:
+        counters.reused += 1
+    _visit(s, g, cap, counters, reuse=reuse, **options)
+    cost = s.ne - at + int(reuse)
     g.spent += cost
     if len(g.indices) > 1:
         gain = max(0.0, before - s.best) / max(float(g.contrast), 1e-30)
@@ -218,7 +256,8 @@ def _measure_visit(s, g, cap, counters, **options):
         progress = 0.55 * rate / (0.05 + rate) if np.isfinite(rate) else 0.55
         reward = progress + 0.45 * success
         g.score = 0.32 * g.score + 0.68 * reward
-        g.seen = s.ne
+        # Unassigned probes are outside the time spent visiting groups.
+        g.seen = s.ne - (counters.probe_cost - counters.reused)
 
 
 def _schedule(s, tasks, counters, reserve):
@@ -230,13 +269,16 @@ def _schedule(s, tasks, counters, reserve):
             _measure_visit(s, g, g.allowance, counters)
         else:
             large.append(g)
-            probe = round(0.14 * g.allowance)
+            if s.affine_patches:
+                probe = min(round(0.38 * g.allowance), 8 * size * len(g.indices))
+            else:
+                probe = round(0.14 * g.allowance)
             if probe >= 3 * size:
                 _measure_visit(s, g, probe, counters, scout=True)
     active = []
     for g in large:
         left = g.allowance - g.spent
-        hold = round(0.32 * left)
+        hold = 0 if s.affine_patches else round(0.32 * left)
         if hold < max(4 * size, 10 * len(g.indices)):
             hold = 0
         _measure_visit(s, g, left - hold, counters, hold=hold)
@@ -259,11 +301,38 @@ def search(s, counters):
     # Only a full-space hunt can reuse the opening covariance matrix.
     covariance = _opening(s, counters, bool(tasks), arm)
     if tasks:
-        counters.groups += len(tasks)
         reserve = int(0.048 * s.remaining)
+        if s.population is not None and reserve > 32 and 100 * s.ne >= s.end:
+            at = s.ne
+            with s.stage("partition"), s.numerics():
+                s.affine_patches = bool(s.attempt(12, _affine.detect, len(tasks)))
+                if s.affine_patches:
+                    groups = [g.indices for g in tasks]
+                    merged = s.attempt(0.055 * s.remaining, _affine.merge, groups)
+                    if merged and len(merged) == 1:
+                        s.joint_search = True
+                    elif merged and len(merged) < len(groups):
+                        revised = s.attempt(
+                            0.025 * s.remaining, _describe, merged, 1.56
+                        )
+                        if revised:
+                            tasks = revised
+                            s.regrouped = True
+            if s.joint_search:
+                _run(s, counters, covariance)
+                sample(s)
+                return
+            if s.affine_patches:
+                with s.stage("fit"), s.numerics():
+                    s.attempt(s.remaining, _affine.explore, tasks)
+                reserve = int(0.048 * s.remaining)
+            else:
+                # Allocate rejected probes to visits that can reuse an anchor.
+                counters.probe_cost = s.ne - at
+        counters.groups += len(tasks)
         singles = sum(len(g.indices) == 1 for g in tasks)
         mass = sum(g.mass for g in tasks if len(g.indices) > 1)
-        total = s.remaining - reserve
+        total = s.remaining - reserve + counters.probe_cost
         each = (
             min(480, int(0.32 * total / max(singles, 1))) if mass else total // singles
         )
@@ -277,10 +346,12 @@ def search(s, counters):
             for g in tasks:
                 if g.allowance >= 3 and s.remaining >= 3:
                     _visit(s, g, min(g.allowance, s.remaining), counters)
-        if s.remaining > reserve + max(0.1 * total, 24 * s.n):
+        # Very short searches may make fewer visits than there were probes.
+        probe_cost = counters.probe_cost - counters.reused
+        if s.remaining > reserve - probe_cost + max(0.1 * total, 24 * s.n):
             _run(s, counters, covariance)
         elif s.remaining:
-            _finish(s)
+            _finish(s, probe_cost)
     else:
         _run(s, counters, covariance, explore=s.population is not None)
     sample(s)

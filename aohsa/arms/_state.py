@@ -19,6 +19,8 @@ class Counters:
         self.probes = self.skipped = 0
         self.expanded = self.protected = self.smoothed = 0
         self.opening = 0
+        self.probe_cost = 0
+        self.reused = 0
 
     def report(self):
         return {

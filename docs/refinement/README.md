@@ -57,7 +57,7 @@ The separate checks above compare the previous and updated AOHSA only. CEC2014 u
 
 ## Audit and data
 
-A separate evaluator counted calls, checked bounds and verified the best value at all six checkpoints. Independent recalculation from the raw trials reproduced the standings, hits, paired comparisons and sign tests. The [published solver](../aohsa.sha256) matched the selected implementation on 48 complete fixed-population trajectories. Fourteen adaptive trajectories matched the [previous solver](../opening/aohsa.sha256) point for point.
+A separate evaluator counted calls, checked bounds and verified the best value at all six checkpoints. Independent recalculation from the raw trials reproduced the standings, hits, paired comparisons and sign tests. The [solver at `cb8e310`](aohsa.sha256) matched the selected implementation on 48 complete fixed-population trajectories. Fourteen adaptive trajectories matched the [previous solver](../opening/aohsa.sha256) point for point.
 
 | File | Contents |
 | --- | --- |

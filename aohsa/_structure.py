@@ -7,11 +7,16 @@ from ._local import unit
 from ._search import UnreliableModel
 
 
-def partition(s):
+def partition(s, *, center=None):
     """Recursively bisect blocks whose mixed differences indicate interaction."""
     n = s.n
     x = s.rng.uniform(0.08, 0.92, n)
-    y = s.rng.uniform(0.08, 0.92, n)
+    # Recheck interactions across an opposite pair when a center is supplied.
+    y = (
+        s.rng.uniform(0.08, 0.92, n)
+        if center is None
+        else np.clip(2 * center - x, 0.0, 1.0)
+    )
     cache = {}
 
     def value(ids):

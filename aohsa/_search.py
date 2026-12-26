@@ -82,6 +82,9 @@ class Search:
         self.rng = np.random.default_rng(rng)
         self.ne = 0
         self.population = None
+        self.affine_patches = False
+        self.regrouped = False
+        self.joint_search = False
         self.round_best = None
         self.best = math.inf
         self.x = self.point = None
