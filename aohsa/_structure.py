@@ -7,16 +7,28 @@ from ._local import unit
 from ._search import UnreliableModel
 
 
-def partition(s, *, center=None):
+def partition(s, *, center=None, local=False):
     """Recursively bisect blocks whose mixed differences indicate interaction."""
     n = s.n
-    x = s.rng.uniform(0.08, 0.92, n)
+    rng = np.random.default_rng(1438) if local else s.rng
+    x = rng.uniform(0.08, 0.92, n)
     # Recheck interactions across an opposite pair when a center is supplied.
     y = (
-        s.rng.uniform(0.08, 0.92, n)
+        rng.uniform(0.08, 0.92, n)
         if center is None
         else np.clip(2 * center - x, 0.0, 1.0)
     )
+    if local:
+        x, y = (0.5 + 0.11 * (a - 0.5) for a in (x, y))
+    check = (
+        center is None
+        and s.population is not None
+        and n >= 40
+        and s.budget < 1500 * s.population.size
+    )
+    # Reuse singleton interaction measurements from the first partition pivot.
+    ratios = []
+    pairs = [] if center is None and s.population is not None and n >= 5 else None
     cache = {}
 
     def value(ids):
@@ -35,7 +47,14 @@ def partition(s, *, center=None):
             return []
         single = value(other)
         both = value(block + other)
+        if pairs is not None and len(block) == 1 and block[0] == 0:
+            pairs.append((single, both))
         size = abs(single) + abs(both) + abs(changed) + abs(base)
+        if check and len(other) == 1 and len(block) == 1 and block[0] == 0:
+            ratios.append(
+                abs((both - single) - (changed - base))
+                / max(abs(single - base), size * 1.0e-14, 1e-60)
+            )
         if abs((both - single) - (changed - base)) <= 1e-14 * size:
             return []
         if len(other) == 1:
@@ -54,6 +73,44 @@ def partition(s, *, center=None):
             pending = [i for i in pending if i not in taken]
             block.extend(neighbors)
         groups.append(np.array(sorted(block)))
+    if len(groups) == 1 and len(ratios) >= n // 2:
+        low, high = np.quantile(ratios, [0.05, 0.9])
+        s.uneven_links = bool(high > 2000.0 * low)
+        s.sparse_links = bool(high > 300.0 * low)
+    if pairs and len(groups) == 1 and not local:
+        # A distinct, repeated mixed difference across unrelated perturbations
+        # suggests that an active piece changed between the two pivot samples.
+        # Recheck near the midpoint to avoid incorrectly merging those blocks.
+        u = np.asarray([v - w for w, v in pairs])
+        if np.isfinite(u).all():
+            a = np.sort(u)
+            tol = 5.0e-13 * max(abs(v) for v in cache.values())
+            if np.sum(np.diff(a) < tol) >= max(3, len(a) // 6):
+                revised = s.attempt(min(15 * n, s.remaining), partition, local=True)
+                if revised and len(revised) > 1:
+                    return revised
+    if pairs and len(groups) == 1 and not local:
+        from .arms._section import dominant
+
+        s.dominant = s.attempt(s.remaining, dominant, pairs)
+        if not s.dominant and len(pairs) >= 8 and np.isfinite(pairs).all():
+            # Genuine mixed curvature should recur beyond a single outlier.
+            data = np.asarray(pairs)
+            span = np.ptp(data)
+            delta = data[:, 1] - data[:, 0]
+            s.vibrant = bool(
+                span > 0
+                and np.ptp(delta) > 0.026 * span
+                and np.quantile(abs(delta - np.median(delta)), 0.92) > 0.00003 * span
+                and np.std(np.diff(data.ravel())) > 0.072 * span
+            )
+        # Estimate the sparsity of third mixed differences without buying
+        # samples outside those taken by the recursive interaction test.
+        if n >= 24 and not s.dominant:
+            from .arms._compressed import screened
+
+            if s.attempt(s.remaining, screened, cache):
+                s.promising = (x, y, base, cache[tuple(range(n))])
     return groups
 
 

@@ -1,6 +1,8 @@
 # Fixed-budget refinement
 
-The final CEC2017 mean rank improved from **2.050 to 1.655**. The solver reached the target on 2,078 of 6,960 runs, up from 1,788. All eight combinations of population and dimension improved in mean rank and hit count. Every recorded objective value at 1% and 10% matched the [previous study](../opening/README.md) on the same trial.
+> Archived study. See the [release documentation](../../README.md) for the published solver and benchmark results.
+
+The final CEC2017 mean rank improved from **2.050 to 1.655**. The solver reached the target on 2,078 of 6,960 runs, up from 1,788. All eight combinations of population and dimension improved in mean rank and hit count. Every recorded objective value at 1% and 10% matched the [previous study](../opening/study.md) on the same trial.
 
 ![Mean rank and hit changes at equal evaluation budgets](progress.png)
 
@@ -25,7 +27,7 @@ The improvement was uneven. In the 100D, 30,000-call scenario, mean error improv
 
 ## Search policy
 
-Only fixed-population runs use the additions below. The [opening](../opening/README.md) and adaptive `max_evals` policy are unchanged. All samples go through the same [objective meter](../../aohsa/_search.py). Computing a prediction from stored values consumes CPU time. Only evaluating a proposed point on the original objective can set a new best value. The solver takes no function number, target value or benchmark metadata.
+Only fixed-population runs use the additions below. The [opening](../opening/study.md) and adaptive `max_evals` policy are unchanged. All samples go through the same [objective meter](../../aohsa/_search.py). Computing a prediction from stored values consumes CPU time. Only evaluating a proposed point on the original objective can set a new best value. The solver takes no function number, target value or benchmark metadata.
 
 1. **Short group visits.** Before a group's first main visit, [the scheduler](../../aohsa/arms/_groups.py) considers a quadratic model when the allowance is below $20d(d+1)$ calls for $d>1$ group coordinates. It reserves room for the projected population. A seven-point line must have a maximum absolute third difference at most $10^{-5}$ times its range. The model uses one mixed sample per pair and drops poorly resolved eigenvalues. Including the line and the proposed minimum, a complete fit uses $(d+1)(d+2)/2 + 8$ calls recorded under `probe`. The `probe` total also includes pre-existing group scout work.
 2. **Whole-space probes.** On an ungrouped hunt with at least two coordinates and no detected basis, plateau or shared descent target, [the scheduler](../../aohsa/arms/_hunt.py) can try one additional stage after five arm visits and 28% of the main hunt allowance. If the full cost fits, a short line tests for a fourth-degree polynomial. Two changes in curvature estimate a coordinate frame for a [quartic model](../../aohsa/arms/_polynomial.py) with pairwise cubic terms. A second direction checks the fitted values. Two trust-region solves use only the model. The complete test costs at most $4d^2+10d+15$ objective calls.

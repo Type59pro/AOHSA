@@ -13,6 +13,7 @@ class Covariance:
         self.visited = False
         self.restart_scale = None
         self.initial_batches = 0
+        self.accelerated = False
         self.stalled = False
         self.idle = 0
 
@@ -70,6 +71,11 @@ class Covariance:
             (1 - self.c1 - cm) / max(n * cm, 1e-12),
         )
         self.signed = np.concatenate([self.weights, factor * negative])
+
+    def accelerate(self, factor):
+        """Learn the local shape within the limited lifetime of a restart."""
+        self.cm = min(0.26, factor * self.cm)
+        self.accelerated = True
 
     def _move(self, direction, whitened):
         n = len(direction)
@@ -153,6 +159,10 @@ class Covariance:
             if self.sigma * radii[-1] < 1e-14:
                 return
             axes = basis * radii
+            if self.accelerated and eig[0] < 0.0:
+                # A strong negative rank update can leave an indefinite matrix.
+                # Carry the same positive spectrum used for sampling forward.
+                self.matrix = axes @ axes.T
             noise = s.rng.standard_normal((self.count, s.n))
             if mirrored:
                 if early:

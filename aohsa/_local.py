@@ -117,11 +117,69 @@ def gradient(s, x, h):
     return (s.batch(pos) - s.batch(neg)) / (pos.diagonal() - neg.diagonal())
 
 
-def bfgs(s, *, delta=2e-8):
+def _local_gradient(s, x, value, delta, initialize, diagonal=0.0):
+    """Use feasible stencils for the initial scale, then inward differences."""
+    if initialize and diagonal:
+        # Use a centered pair where possible, and two feasible inward
+        # offsets at a wall. Both stencils have a second-order slope.
+        h = 1.0e-4
+        offset = np.where(x < 0.5, h, -h)
+        dz = offset[:, None] * s.eye
+        first = s.batch(x + dz) - value
+        inside = (x > h) & (x < 1 - h)
+        second = s.batch(x + np.where(inside, -1.0, 2.0)[:, None] * dz) - value
+        curve = abs(np.where(inside, second + first, second - 2 * first)) / h**2
+        grad = np.where(inside, first - second, 4 * first - second) / (2 * offset)
+        if np.isfinite(curve).all() and curve.max() > 1.0e-15:
+            return grad, np.diag(1 / np.maximum(curve, diagonal * curve.max()))
+        return grad, None
+    h = 1e-5
+    if initialize and np.all((x > h) & (x < 1 - h)):
+        plus = s.batch(x + h * s.eye) - value
+        minus = s.batch(x - h * s.eye) - value
+        grad = (plus - minus) / (2 * h)
+        scale = abs(plus + minus) / h**2
+        if np.isfinite(scale).all() and np.median(scale) > 1e-20:
+            return grad, np.diag(1 / np.maximum(scale, 1e-4 * scale.max()))
+        return grad, None
+    offset = np.where(x < 0.5, delta, -delta)
+    return (s.batch(x + offset[:, None] * s.eye) - value) / offset, None
+
+
+def _release(pinned, age, margin):
+    """Retest weak constraints first, with priority increasing with age."""
+    age[pinned] += 1
+    ids = np.flatnonzero(pinned)
+    priority = margin[ids] / (age[ids] + 0.1) ** 2
+    take = max(1, len(ids) // 35)
+    pinned[ids[np.argsort(priority)[:take]]] = False
+    age[~pinned] = 0
+
+
+def _correct_step(s, x, value, grad, trial, cost):
+    """Use the observed decrease to refine a successful projected step."""
+    step = trial - x
+    linear = grad @ step
+    bend = cost - value - linear
+    if not (linear < 0 and np.isfinite(bend) and bend > 0):
+        return trial, cost
+    # Interpolate along the displacement after clipping. Never replace
+    # the first successful point unless the extra trial improves it.
+    scale = min(5.0, -0.5 * linear / bend)
+    if abs(1.0 - scale) > 0.05:
+        candidate = np.clip(x + scale * step, 0.0, 1.0)
+        if not np.array_equal(trial, candidate):
+            measured = s.test(candidate)
+            if measured < cost:
+                return candidate, measured
+    return trial, cost
+
+
+def bfgs(s, *, delta=2e-8, economical=False, working_set=False, diagonal=0.0):
     """Projected inverse BFGS with an optional curvature-based starting metric."""
     n = s.n
     inverse = previous = old_grad = None
-    if s.remaining > n * (n + 2) + 10:
+    if not working_set and s.remaining > n * (n + 2) + 10:
         hessian, grad, x, _ = curvature(s, s.x, 2e-5)
         vals, basis = np.linalg.eigh(hessian)
         floor = max(1e-20, np.max(abs(vals)) * 1e-8)
@@ -129,8 +187,37 @@ def bfgs(s, *, delta=2e-8):
         move = -inverse @ grad
         s.test(x + move / max(1.0, np.max(abs(move)) / 0.25))
     x, value = s.x, s.best
-    for _ in range(6 * n + 10):
-        grad = gradient(s, x, delta)
+    pinned = np.zeros(n, dtype=bool) if economical else None
+    if working_set:
+        age = np.zeros(n, dtype=int)
+        margin = np.zeros(n)
+    for epoch in range(6 * n + 10):
+        if economical:
+            # A change in the free variables can reopen a blocked direction.
+            if working_set:
+                if pinned.any():
+                    _release(pinned, age, margin)
+            elif epoch % 10 == 0:
+                pinned[:] = False
+            if not pinned.any():
+                grad, metric = _local_gradient(
+                    s, x, value, delta, inverse is None, diagonal
+                )
+                if metric is not None:
+                    inverse = metric
+            else:
+                free = ~pinned
+                offset = np.where(x[free] < 0.5, delta, -delta)
+                grad = np.zeros(n)
+                grad[free] = (
+                    s.batch(x + offset[:, None] * s.eye[free]) - value
+                ) / offset
+            if working_set:
+                margin[~pinned] = abs(grad[~pinned])
+            pinned |= ((x < 1e-12) & (grad > 0)) | ((x > 1 - 1e-12) & (grad < 0))
+            grad[pinned] = 0.0
+        else:
+            grad = gradient(s, x, delta)
         if not np.isfinite(grad).all():
             return
         if inverse is None:
@@ -148,6 +235,8 @@ def bfgs(s, *, delta=2e-8):
                 ) / sy
         previous, old_grad = x, grad
         direction = -inverse @ grad
+        if economical:
+            direction[pinned] = 0.0
         direction /= max(1.0, np.max(abs(direction)) / 0.15)
         slope = grad @ direction
         if slope >= 0 or not np.isfinite(slope):
@@ -157,6 +246,8 @@ def bfgs(s, *, delta=2e-8):
             trial = np.clip(x + factor * direction, 0, 1)
             cost = s.test(trial)
             if cost < value:
+                if working_set and getattr(s, "axis_change", np.inf) < 0.25:
+                    trial, cost = _correct_step(s, x, value, grad, trial, cost)
                 x, value = trial, cost
                 break
             factor *= max(

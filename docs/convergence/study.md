@@ -1,8 +1,10 @@
 # Fixed-population convergence study
 
+> Archived study. See the [release documentation](../../README.md) for the published solver and benchmark results.
+
 ## Archived release
 
-These results describe the solver at commit `9badfe1`. See the [opening study](../opening/README.md) and the [current study](../refinement/README.md) for the updated implementation and scores.
+These results describe the solver at commit `9badfe1`. See also the [opening study](../opening/study.md) and [refinement study](../refinement/study.md).
 
 We changed how AOHSA starts a search when the population size is fixed. The adaptive mode retains its previous search schedule. The implementation uses the same objective counter, search box and parent slots throughout the run.
 

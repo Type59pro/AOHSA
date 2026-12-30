@@ -1,6 +1,8 @@
 # Fixed-population freeze · v2026.12.26-rc1
 
-This snapshot preserves the search policy tested on 25 December 2026. The baseline is [the preceding refinement](../refinement/README.md) at `cb8e310`. The [source manifest](../aohsa.sha256) covers the frozen solver. Run `sha256sum -c docs/aohsa.sha256` and `python -m unittest -v` from the repository root to check a copy.
+> Archived study. See the [release documentation](../../README.md) for the published solver and benchmark results.
+
+This study records the search policy at tag `v2026.12.26-rc1`. The baseline is the [refinement study](../refinement/study.md) at `cb8e310`. The [source manifest](aohsa.sha256) applies to that tag. Check out the tag to reproduce the study.
 
 ## Frozen behavior
 

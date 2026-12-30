@@ -1,6 +1,8 @@
 # CEC2017 across four dimensions
 
-> This report documents the earlier solver at commit `6d9ae3e`. See the [current CEC2017 comparison](../refinement/README.md) for the latest fixed-population results.
+> Archived study. See the [release documentation](../../README.md) for the published solver and benchmark results.
+
+This report records the measurements at commit `6d9ae3e`.
 
 We compared 40 fixed-population configurations on 29 functions at 10, 30, 50 and 100 dimensions. Each scenario used 30 shared seeds per function. The original F2 remains excluded. The rankings here cover CEC2017 alone.
 

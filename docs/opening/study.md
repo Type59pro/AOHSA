@@ -1,10 +1,12 @@
 # Early convergence with a fixed population
 
+> Archived study. See the [release documentation](../../README.md) for the published solver and benchmark results.
+
 ## Archived study
 
-This study introduced the paired covariance opening. The [current results](../refinement/README.md) include the subsequent changes to refinement and restarts.
+This study introduced the paired covariance opening. The [refinement study](../refinement/study.md) covers further changes to refinement and restarts.
 
-At 1% of the CEC2017 evaluation budget, the selected AOHSA had a mean rank of **1.823** among 40 configurations. The [previous release](../convergence/README.md) at commit `9badfe1` scored 11.871. The comparison uses F1 and F3–F30 at 10D, 30D, 50D and 100D, with two population settings and 30 seeds.
+At 1% of the CEC2017 evaluation budget, the selected AOHSA had a mean rank of **1.823** among 40 configurations. The [previous release](../convergence/study.md) at commit `9badfe1` scored 11.871. The comparison uses F1 and F3–F30 at 10D, 30D, 50D and 100D, with two population settings and 30 seeds.
 
 ![Comparison of mean rank at six evaluation checkpoints](progress.png)
 

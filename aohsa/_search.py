@@ -80,6 +80,23 @@ class Search:
         self._evaluate = f
         self._objective_settings = None
         self.rng = np.random.default_rng(rng)
+        self.budget = self.end
+        self.rotated = False
+        self.reweighted = False
+        self.block_fits = 0
+        self.cusp_fits = 0
+        self.pending_slice = False
+        self.linear_slice = False
+        self.profiling = False
+        self.extended = False
+        self.mirror_fits = 0
+        self.profile_fits = 0
+        self.rough_search = False
+        self.early_fit = False
+        self.advanced = None
+        self.degree_line = None
+        self.forward_calls = 0
+        self.recovered_calls = 0
         self.ne = 0
         self.population = None
         self.affine_patches = False
@@ -168,6 +185,20 @@ class Search:
         if not np.isfinite(x).all():
             raise UnreliableModel
         values = np.fromiter(map(self._record, self._decode(x), x), float, count=take)
+        if take < len(points):
+            raise Exhausted
+        return values
+
+    def physical_batch(self, points):
+        """Preserve the last bits when making tiny symmetric physical probes."""
+        take = min(len(points), self.remaining)
+        P = np.clip(points[:take], self.lower, self.upper)
+        if not np.isfinite(P).all():
+            raise UnreliableModel
+        x = np.clip(
+            (P[:, self.active] - self.lower[self.active]) / self.width, 0.0, 1.0
+        )
+        values = np.fromiter(map(self._record, P, x), float, count=take)
         if take < len(points):
             raise Exhausted
         return values

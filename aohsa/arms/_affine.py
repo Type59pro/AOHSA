@@ -40,6 +40,9 @@ def detect(s, groups):
         scale = max(abs(v), abs(low), abs(high), 1e-20)
         slope = high - low
         curve = (high - v) + (low - v)
+        if not readings:
+            s.initial_bend = abs(curve)
+            s.bend_site = (x.copy(), step, v, curve)
         if abs(slope) < 1e-10 * scale or abs(curve) > 5e-13 * scale:
             if not readings:
                 # A pair may cross a kink. Four planned group visits can

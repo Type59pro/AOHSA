@@ -31,7 +31,10 @@ class Hunt:
         self.basis = self.inverse = None
         self.alignment = None
         self.plateau = False
+        self.irregular = False
+        self.subspace = None
         self.structured = False
+        self.prepaid = 0
         self.corrected = False
         self.memory = []
         self.stale = 0
@@ -41,7 +44,7 @@ class Hunt:
 
     @property
     def phase(self):
-        return (self.s.ne - self.start) / self.horizon
+        return (self.s.ne - self.start - self.prepaid) / self.horizon
 
     def _fit(self):
         s = self.s
@@ -220,20 +223,139 @@ class Hunt:
         self.operators[0].points = self.operators[0].costs = None
         self.s = None
 
+    def _bound_handoff(self):
+        """Give a smooth, constrained trajectory more projected updates."""
+        s = self.s
+        if (
+            self.structured
+            or s.x is None
+            or s.remaining < 5 * s.n
+            or not s.counts.get("roughness", 0)
+            or s.rough_search
+        ):
+            return False
+        if (
+            s.ne >= 0.8 * s.budget
+            and len(s.steps) >= 10 * s.n
+            and np.count_nonzero((s.x < 1e-12) | (s.x > 1 - 1e-12)) >= 0.2 * s.n
+        ):
+            return True
+        # In a tight budget, start earlier if accepted steps are frequent
+        # and the measured axial curvature has little variation. With more
+        # time per coordinate pair, require a smooth central stencil as well.
+        return (
+            s.ne >= 0.55 * s.budget
+            and len(s.steps) >= 0.025 * s.ne
+            and getattr(s, "axis_change", np.inf) < 0.25
+            and (s.budget <= 6 * s.n * s.n or s.counts["roughness"] == 4)
+        )
+
     def run(self, *, explore=False):
+        allow_handoff = (
+            explore
+            and self.s.population is not None
+            and self.s.n >= 40
+            and self.s.budget < 1500 * self.s.population.size
+        )
         start_spent = int(self.spent.sum())
+        s = self.s
+        pending = (
+            explore
+            and s.rough_search
+            and s.population is not None
+            and s.budget >= 1500 * s.population.size
+        )
         if self.s.population is not None:
             self.s.population.admit(self.s)
         try:
             while self.s.remaining:
+                if pending and self.phase >= 0.32:
+                    from ._multiscale import windows
+
+                    old = s.best
+                    pending = False
+                    with s.numerics(), s.stage("model"):
+                        s.attempt(s.remaining, windows)
+                    if s.best < old:
+                        self.last = s.ne
+                        s.population.admit(s)
                 if self.iteration == 2:
                     self._fit()
+                    if explore and getattr(self, "exchange", None) is not None:
+                        from ._orbit import rotate
+
+                        rotate(s, self.exchange)
+                    if explore and getattr(self, "changing", False):
+                        from ._fractional import attempt
+
+                        if attempt(s):
+                            self.subspace = None
+                            s.population.admit(s)
+                if explore and self.subspace and self.iteration >= 2:
+                    # On a short run let the local and directional arms visit
+                    # the incumbent before committing to the reflection search.
+                    postpone = (
+                        self.subspace == "mirror"
+                        and s.population is not None
+                        and s.budget < 1500 * s.population.size
+                        and self.iteration < 4
+                    )
+                    if not postpone:
+                        from ._surface import follow
+
+                        with s.stage("model"), s.numerics():
+                            s.attempt(0.46 * s.remaining, follow, self.subspace)
+                        self.subspace = None
+                        s.population.admit(s)
+                if self.iteration == 2:
+                    # A stalled opening may have ended before the first
+                    # checkpoint. Revisit the missed stencil only if the
+                    # ordinary orientation fit supplied no usable basis.
+                    if (
+                        explore
+                        and self.basis is None
+                        and s.n >= 24
+                        and s.population is not None
+                        and s.ne >= 0.01 * s.budget
+                        and not s.counts.get("roughness", 0)
+                        and s.budget >= 1500 * s.population.size
+                    ):
+                        from . import _terrain
+                        from ._groups import _probe
+
+                        _probe(s)
+                        if s.rough_search and getattr(s, "curved_well", False):
+                            with s.numerics(), s.stage("terrain"):
+                                s.attempt(0.85 * s.remaining, _terrain.search)
+                            s.population.admit(s)
+                    if explore and self.irregular:
+                        from ._restart import after_fit
+
+                        after_fit(self)
+                    if self.s.round_best is not None:
+                        from ._envelope import refine
+
+                        refine(self)
+                        if explore and self.s.pending_slice:
+                            from ._forage import advance
+
+                            with self.s.stage("forage"), self.s.numerics():
+                                self.s.attempt(self.s.remaining, advance)
+                            # Earlier reflection samples are already charged.
+                            # Exclude their cost only from the arm phase until
+                            # the visit that will use them.
+                            self.prepaid = self.s.forward_calls
+                            if self.s.early_fit:
+                                from ._envelope import from_slice
+
+                                from_slice(self.s)
                     self.structured = (
                         self.plateau
                         or self.alignment is not None
                         or self.basis is not None
                     )
                 if explore and self.iteration > 4 and self.phase >= 0.28:
+                    self.prepaid = 0
                     explore = False
                     s = self.s
                     if not self.structured and s.n >= 2:
@@ -242,10 +364,18 @@ class Hunt:
                         with s.stage("forage"), s.numerics():
                             s.attempt(s.remaining, forage, self.horizon)
                         s.population.admit(s)
+                        if s.linear_slice:
+                            from ._envelope import from_slice
+
+                            from_slice(s)
                         if not s.remaining:
                             break
                 if self.iteration > 4:
                     self._renew()
+                if allow_handoff and self._bound_handoff():
+                    self.s.bound_handoff = True
+                    self.s.handoff_at = self.s.ne
+                    break
                 self._visit(self._select())
                 self.iteration += 1
         finally:

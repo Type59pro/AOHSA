@@ -114,7 +114,35 @@ def _sweeps(s, frame):
 def estimate(s, hunt):
     """Prepare a shared basis and at most one longer visit by the directional arm."""
     points = s.rng.uniform(0.2, 0.8, (3, s.n))
-    matrices, gradients, points, values = samples(s, points, 1.25e-5)
+    step = 1.25e-5
+    matrices, gradients, points, values = samples(s, points, step)
+    if s.round_best is not None:
+        if s.population is not None:
+            from ._orbit import screen as exchange
+
+            if s.attempt(s.remaining, exchange, matrices, gradients, points):
+                hunt.exchange = matrices
+        if s.population is not None and s.n >= 6:
+            from ._fractional import changing
+
+            hunt.changing = s.attempt(s.remaining, changing, matrices)
+        if s.population is not None and 6 <= s.n <= 20:
+            from ._surface import screen
+
+            hunt.subspace = s.attempt(
+                s.remaining, screen, matrices, gradients, values, step
+            )
+        from ._envelope import observe
+
+        observe(hunt, matrices, gradients, values, 1.25e-5)
+        if (
+            6 <= s.n < 24
+            and s.population is not None
+            and s.budget < 1500 * s.population.size
+        ):
+            from ._restart import irregular
+
+            hunt.irregular = irregular(matrices, gradients, 1.25e-5)
     # A few pairs can cross a jump even when every axis is flat.
     quiet = np.count_nonzero(gradients, axis=1) <= 1
     sparse = np.count_nonzero(matrices, axis=(1, 2)) <= 4 * s.n
