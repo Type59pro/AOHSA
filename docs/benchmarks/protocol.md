@@ -40,6 +40,14 @@ The competitor runner clipped finite proposals to the box. Early termination or 
 
 The data use the CEC2017 fast-power C++ evaluator, the CEC2019 C release and the CEC2020 C evaluator, compiled with GCC 15.2 and floating-point contraction disabled. CEC2019 F1 retains the published implementation's identical endpoint terms and evaluates to its reference at the zero vector. Treat that function with care when interpreting the hit count.
 
+## Comparing methods
+
+The overall table and both population schedules use the same 40 methods. Each suite, dimension or budget summary selects a subset of settings and averages the ranks already computed for those settings. For example, a CEC2017 dimension at a single population covers 29 settings and 870 runs per method. The six-method charts select the best six by final overall mean rank, retaining their original ranks among all 40 at every checkpoint.
+
+For each opponent, compare its mean thresholded error with AOHSA's on the same setting and checkpoint. An AOHSA win means its score is lower. An exact match counts as a tie. Each setting contributes one outcome. These descriptive counts do not assume independence between different dimensions of the same function.
+
+The per-function heatmap averages the final ranks over both population schedules and all available dimensions of a function. CEC2017 uses eight settings per function. CEC2019 and CEC2020 use two each. A low rank number is better. A method can share the lowest score on a function and have a rank greater than one because of ties.
+
 ## Held-out CEC2017 transformations
 
 The solver was frozen before evaluating this set. Each of the eight panels in [panels.csv](panels.csv) covers 29 functions at four dimensions with one solver seed per instance. The fixed budget is 30,000 calls. The 928 results have no competitor ranking.
@@ -53,12 +61,17 @@ For each function, the evaluator drew fresh shifts uniformly over [−74, 74] an
 | [trials.csv.gz](trials.csv.gz) | 8,160 | AOHSA runs in the ranked comparison |
 | [scores.csv.gz](scores.csv.gz) | 65,280 | All 40 methods, 272 settings and six checkpoints |
 | [standings.csv](standings.csv) | 240 | Overall rank and hit counts per method and checkpoint |
+| [scenarios.csv](scenarios.csv) | 4,800 | All 40 methods in 20 breakdowns at six checkpoints |
+| [pairwise.csv](pairwise.csv) | 4,680 | AOHSA wins, ties and losses against 39 methods in the same breakdowns |
+| [by-function.csv](by-function.csv) | 1,960 | All 40 methods on each of 49 functions at full budget |
 | [checkpoints.csv](checkpoints.csv) | 120 | AOHSA summaries by budget, suite and CEC2017 dimension |
 | [functions.csv](functions.csv) | 272 | AOHSA first-hit statistics, raw maximum error and final rank by setting |
 | [holdout.csv.gz](holdout.csv.gz) | 928 | AOHSA runs on the transformed instances |
 | [panels.csv](panels.csv) | 8 | Instance seeds, solver seeds and maximum calibration error |
 
 In the run files, `fe01`, `fe10`, `fe25`, `fe50`, `fe75` and `best` are objective values. The `error` field retains the raw absolute error. The `first_hit` field is the one-based evaluation number of the first hit, or zero for a miss. Each run consumed its entire budget. The `cpu_s` field measures process time in seconds. Totals across processes differ from elapsed wall time.
+
+In the breakdown tables, select one combination of `suite`, `dim` and `population` at a time. The 20 breakdowns include the complete comparison, two population budgets, three suites, six suite and budget combinations, and the eight CEC2017 dimension and budget combinations. A value of `All` aggregates over that field. Each `place` orders the methods by mean rank within the selected breakdown or function. Equal mean ranks share the same place.
 
 In the score tables, `first` includes ties and `sole_first` excludes them. The `All` rows in the checkpoint table aggregate overlapping groups. Select one breakdown at a time. The following standard-library example checks the final standings from the 40-method setting scores.
 

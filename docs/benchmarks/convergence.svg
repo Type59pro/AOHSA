@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="745" viewBox="0 0 1060 745" role="img" aria-labelledby="title desc">
+<title id="title">Mean rank over the evaluation budget</title>
+<desc id="desc">Six lines compare mean ranks over six checkpoints. AOHSA and BIPOP-aCMA-ES occupy first and second place throughout. The values are also shown in the table.</desc>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" style="font-variant-numeric: tabular-nums">
+<rect x="0" y="0" width="1060.000" height="745" rx="0" fill="#FFFFFF"/>
+<rect x="31" y="29" width="6.000" height="27" rx="2" fill="#00796B"/>
+<text x="51" y="52" text-anchor="start" font-size="28" fill="#122D45" font-weight="700">Mean rank over the evaluation budget</text>
+<text x="51" y="84" text-anchor="start" font-size="18" fill="#49637C" font-weight="400">The six best finishers are shown. Ranks include all 40 methods. Lower values are better.</text>
+<path d="M219 128.0 L1025 128.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="134" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">1</text>
+<path d="M219 190.0 L1025 190.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="196" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">2</text>
+<path d="M219 252.0 L1025 252.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="258" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">4</text>
+<path d="M219 314.0 L1025 314.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="320" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">8</text>
+<path d="M219 376.0 L1025 376.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="382" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">16</text>
+<path d="M219 438.0 L1025 438.0" fill="none" stroke="#D8E3EC"/>
+<text x="197" y="444" text-anchor="end" font-size="17" fill="#49637C" font-weight="600">32</text>
+<text x="39" y="135" text-anchor="start" font-size="15" fill="#49637C" font-weight="650">MEAN RANK</text>
+<text x="39" y="162" text-anchor="start" font-size="16" fill="#49637C" font-weight="450">Log scale</text>
+<path d="M259 128 L259 438" fill="none" stroke="#E7EDF2"/>
+<path d="M406 128 L406 438" fill="none" stroke="#E7EDF2"/>
+<path d="M553 128 L553 438" fill="none" stroke="#E7EDF2"/>
+<path d="M700 128 L700 438" fill="none" stroke="#E7EDF2"/>
+<path d="M847 128 L847 438" fill="none" stroke="#E7EDF2"/>
+<path d="M994 128 L994 438" fill="none" stroke="#E7EDF2"/>
+<path d="M259.000 128.818 L406.000 131.704 L553.000 136.465 L700.000 141.553 L847.000 143.510 L994.000 146.634" fill="none" stroke="#00796B" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M259.000 282.845 L406.000 251.174 L553.000 247.447 L700.000 243.421 L847.000 243.013 L994.000 245.434" fill="none" stroke="#1756AF" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M259.000 369.589 L406.000 299.579 L553.000 270.132 L700.000 261.469 L847.000 263.444 L994.000 268.164" fill="none" stroke="#B54818" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<path d="M259.000 365.778 L406.000 311.752 L553.000 298.754 L700.000 295.351 L847.000 281.051 L994.000 277.289" fill="none" stroke="#724698" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<path d="M259.000 420.883 L406.000 362.588 L553.000 335.233 L700.000 314.267 L847.000 309.317 L994.000 282.612" fill="none" stroke="#9A3262" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 4 2 4"/>
+<path d="M259.000 317.348 L406.000 304.420 L553.000 294.307 L700.000 295.957 L847.000 287.359 L994.000 287.745" fill="none" stroke="#416571" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 5"/>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(259,128.818)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(406,131.704)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(553,136.465)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(700,141.553)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(847,143.510)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(994,146.634)">
+<circle r="5.5"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(259,282.845)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(406,251.174)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(553,247.447)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(700,243.421)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(847,243.013)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(994,245.434)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(259,369.589)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(406,299.579)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(553,270.132)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(700,261.469)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(847,263.444)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(994,268.164)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(259,365.778)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(406,311.752)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(553,298.754)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(700,295.351)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(847,281.051)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(994,277.289)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(259,420.883)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(406,362.588)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(553,335.233)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(700,314.267)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(847,309.317)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(994,282.612)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(259,317.348)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(406,304.420)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(553,294.307)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(700,295.957)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(847,287.359)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(994,287.745)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<rect x="28" y="456" width="1004.000" height="38" rx="4" fill="#E9F0F5"/>
+<text x="43" y="481" text-anchor="start" font-size="15" fill="#49637C" font-weight="700">BUDGET USED</text>
+<text x="259" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">1%</text>
+<text x="406" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">10%</text>
+<text x="553" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">25%</text>
+<text x="700" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">50%</text>
+<text x="847" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">75%</text>
+<text x="994" y="481" text-anchor="middle" font-size="17" fill="#122D45" font-weight="700">100%</text>
+<rect x="28" y="498" width="1004.000" height="32" rx="4" fill="#E2F4EE"/>
+<path d="M38.000 514.000 L65.000 514.000" fill="none" stroke="#00796B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g stroke="#fff" stroke-width="1.4" fill="#00796B" transform="translate(51,514.000)">
+<circle r="5.5"/>
+</g>
+<text x="75" y="520" text-anchor="start" font-size="16.8" fill="#00796B" font-weight="650">AOHSA</text>
+<text x="259" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.009</text>
+<text x="406" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.042</text>
+<text x="553" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.099</text>
+<text x="700" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.164</text>
+<text x="847" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.189</text>
+<text x="994" y="520" text-anchor="middle" font-size="17.2" fill="#00796B" font-weight="700">1.232</text>
+<rect x="28" y="530" width="1004.000" height="32" rx="3" fill="#F5F8FA"/>
+<path d="M38.000 546.000 L65.000 546.000" fill="none" stroke="#1756AF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g stroke="#fff" stroke-width="1.4" fill="#1756AF" transform="translate(51,546.000)">
+<rect x="-5" y="-5" width="10" height="10" rx="1"/>
+</g>
+<text x="75" y="552" text-anchor="start" font-size="16.8" fill="#1756AF" font-weight="650">BIPOP-aCMA-ES</text>
+<text x="259" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.647</text>
+<text x="406" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">3.963</text>
+<text x="553" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">3.801</text>
+<text x="700" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">3.634</text>
+<text x="847" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">3.618</text>
+<text x="994" y="552" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">3.717</text>
+<path d="M38.000 578.000 L65.000 578.000" fill="none" stroke="#B54818" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/>
+<g stroke="#fff" stroke-width="1.4" fill="#B54818" transform="translate(51,578.000)">
+<path d="M0 -6.5 6.5 0 0 6.5 -6.5 0 Z"/>
+</g>
+<text x="75" y="584" text-anchor="start" font-size="16.8" fill="#B54818" font-weight="650">SHADE</text>
+<text x="259" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">14.893</text>
+<text x="406" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">6.809</text>
+<text x="553" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">4.899</text>
+<text x="700" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">4.447</text>
+<text x="847" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">4.546</text>
+<text x="994" y="584" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">4.792</text>
+<rect x="28" y="594" width="1004.000" height="32" rx="3" fill="#F5F8FA"/>
+<path d="M38.000 610.000 L65.000 610.000" fill="none" stroke="#724698" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<g stroke="#fff" stroke-width="1.4" fill="#724698" transform="translate(51,610.000)">
+<path d="M0 -6.2 6.2 4.8 -6.2 4.8 Z"/>
+</g>
+<text x="75" y="616" text-anchor="start" font-size="16.8" fill="#724698" font-weight="650">jSO</text>
+<text x="259" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">14.272</text>
+<text x="406" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">7.801</text>
+<text x="553" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">6.746</text>
+<text x="700" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">6.494</text>
+<text x="847" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.535</text>
+<text x="994" y="616" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.307</text>
+<path d="M38.000 642.000 L65.000 642.000" fill="none" stroke="#9A3262" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="12 4 2 4"/>
+<g stroke="#fff" stroke-width="1.4" fill="#9A3262" transform="translate(51,642.000)">
+<path d="M0 6.2 6.2 -4.8 -6.2 -4.8 Z"/>
+</g>
+<text x="75" y="648" text-anchor="start" font-size="16.8" fill="#9A3262" font-weight="650">IMODE</text>
+<text x="259" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">26.426</text>
+<text x="406" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">13.772</text>
+<text x="553" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">10.143</text>
+<text x="700" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">8.024</text>
+<text x="847" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">7.592</text>
+<text x="994" y="648" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.632</text>
+<rect x="28" y="658" width="1004.000" height="32" rx="3" fill="#F5F8FA"/>
+<path d="M38.000 674.000 L65.000 674.000" fill="none" stroke="#416571" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 5"/>
+<g stroke="#fff" stroke-width="1.4" fill="#416571" transform="translate(51,674.000)">
+<circle r="4.2" fill="white" stroke="#416571" stroke-width="2.6"/>
+</g>
+<text x="75" y="680" text-anchor="start" font-size="16.8" fill="#416571" font-weight="650">ARRDE</text>
+<text x="259" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">8.305</text>
+<text x="406" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">7.188</text>
+<text x="553" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">6.419</text>
+<text x="700" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">6.539</text>
+<text x="847" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.939</text>
+<text x="994" y="680" text-anchor="middle" font-size="17.2" fill="#122D45" font-weight="500">5.965</text>
+<text x="32" y="723" text-anchor="start" font-size="16" fill="#49637C" font-weight="400">Checkpoints are equally spaced. Each step on the vertical axis doubles the mean rank.</text>
+</g>
+</svg>
