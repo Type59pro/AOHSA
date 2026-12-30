@@ -4,11 +4,9 @@
 
 AOHSA minimizes deterministic continuous functions over finite bounds. Four search arms share the best solution while keeping their own search state. They use differential evolution, covariance adaptation, directional search and local refinement. A scheduler assigns calls to the arms based on recent gains and can restart a stalled arm.
 
-AOHSA ranked **first among 40 methods** across three CEC suites. Its final mean rank was **1.2316**, followed by **BIPOP-aCMA-ES (3.7169)** and **SHADE (4.7923)**. AOHSA reached the target in **8,160 of 8,160 runs**. These functions informed development. On [928 held-out CEC2017 instances](#held-out-instances) with fresh transformations, the same solver reached the target in **883 runs (95.15%)**.
+On the three CEC suites, AOHSA ranked **first among 40 methods** and reached the target in **8,160 of 8,160 runs**. The benchmark functions informed development. On [928 held-out CEC2017 instances](#held-out-instances) with fresh transformations, the same solver reached the target in **883 runs (95.15%)**.
 
-[Quick start](#quick-start) · [Evaluation budgets](#evaluation-budgets) · [All 40 methods](#overall-standings) · [Head-to-head](#head-to-head-results) · [Convergence](#convergence) · [Dimensions](#cec2017-by-dimension) · [Functions](#per-function-comparison) · [Data](#data-and-verification)
-
-![Final mean ranks and hit rates of all 40 methods across the three CEC suites](docs/benchmarks/ranking.svg)
+[Quick start](#quick-start) · [Evaluation budgets](#evaluation-budgets) · [CEC comparison](#cec-comparison) · [Convergence](#convergence) · [Data and verification](#data-and-verification)
 
 ## Quick start
 
@@ -76,101 +74,76 @@ A **hit** means an absolute error strictly below $10^{-8}$. A **setting** combin
 
 For each run, errors below the threshold score zero. Methods are ranked by their mean score over 30 seeds. Exact ties share the average of their positions. Each setting then contributes equally to the overall mean rank. In 24 settings at least one competing method also scored zero. These ties explain why AOHSA's mean rank is **1.2316** despite sharing or taking first place in all 272 settings.
 
+![Final mean ranks and hit rates of the eight highest-ranked methods](docs/benchmarks/ranking.svg)
+
+<details>
+<summary>Final standings for all 40 methods</summary>
+
+| Place | Method | Mean rank ↓ | First including ties | Hits / 8,160 |
+| ---: | --- | ---: | ---: | ---: |
+| **1** | **AOHSA** | **1.2316** | **272** | **8,160** |
+| 2 | BIPOP-aCMA-ES | 3.7169 | 9 | 454 |
+| 3 | SHADE | 4.7923 | 18 | 752 |
+| 4 | jSO | 5.3070 | 15 | 663 |
+| 5 | IMODE | 5.6324 | 16 | 742 |
+| 6 | ARRDE | 5.9651 | 9 | 439 |
+| 7 | DE | 8.1324 | 16 | 625 |
+| 8 | EO | 10.0717 | 4 | 206 |
+| 9 | GSKA | 11.3971 | 4 | 198 |
+| 10 | NRO | 12.0147 | 3 | 100 |
+| 11 | QSA | 12.2518 | 1 | 238 |
+| 12 | VCS | 13.5331 | 4 | 199 |
+| 13 | MGO | 13.6949 | 0 | 64 |
+| 14 | HS | 13.8493 | 0 | 2 |
+| 15 | GBO | 14.7390 | 2 | 60 |
+| 16 | MVO | 16.3787 | 2 | 70 |
+| 17 | GA | 16.7169 | 0 | 0 |
+| 18 | SRSR | 18.0809 | 0 | 0 |
+| 19 | SCSO | 19.5588 | 2 | 60 |
+| 20 | ABC | 21.5956 | 2 | 110 |
+| 21 | FOX | 21.6581 | 2 | 60 |
+| 22 | SHIO | 21.6801 | 0 | 15 |
+| 23 | PSS | 22.1103 | 0 | 0 |
+| 24 | WOA | 23.1838 | 0 | 32 |
+| 25 | ZOA | 23.4412 | 2 | 60 |
+| 26 | JA | 24.9706 | 0 | 0 |
+| 27 | CGO | 25.6507 | 2 | 60 |
+| 28 | GTO | 28.4632 | 2 | 60 |
+| 29 | IWO | 30.2132 | 0 | 0 |
+| 30 | TOA | 30.9853 | 2 | 60 |
+| 31 | FFA | 31.1213 | 0 | 0 |
+| 32 | BRO | 31.4154 | 2 | 60 |
+| 33 | SSDO | 31.7518 | 1 | 57 |
+| 34 | CHIO | 32.2353 | 0 | 0 |
+| 35 | MA | 32.4559 | 0 | 0 |
+| 36 | HCO | 34.1287 | 0 | 0 |
+| 37 | PSO | 34.2721 | 0 | 0 |
+| 38 | SOA | 36.0588 | 2 | 60 |
+| 39 | AOA | 37.5956 | 2 | 60 |
+| 40 | BMO | 37.9485 | 2 | 60 |
+
+</details>
+
 AOHSA ran on all 8,160 cases. The 39 other methods use 318,240 saved runs with matching budgets, functions, dimensions and seeds. Each method used a fixed active population or sampling batch. These constraints affect methods that normally resize their populations, including BIPOP-aCMA-ES. The results describe the [listed implementations and settings](docs/fixed40/settings.csv). This is an unofficial comparison.
-
-### Overall standings
-
-The three suite columns give final mean ranks among all 40 methods. **Overall** weights each of the 272 settings equally, so CEC2017 contributes 232 settings and the other two suites contribute 20 each. **First or tied** counts settings. **Hits** counts runs out of 8,160.
-
-| Place | Method | CEC2017 | CEC2019 | CEC2020 | Overall ↓ | First or tied | Hits |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1** | **AOHSA** | **1.1832** | **1.9250** | **1.1000** | **1.2316** | **272** | **8,160** |
-| 2 | BIPOP-aCMA-ES | 3.7155 | 4.3500 | 3.1000 | 3.7169 | 9 | 454 |
-| 3 | SHADE | 4.6983 | 6.4750 | 4.2000 | 4.7923 | 18 | 752 |
-| 4 | jSO | 5.2349 | 6.2500 | 5.2000 | 5.3070 | 15 | 663 |
-| 5 | IMODE | 5.6810 | 5.4000 | 5.3000 | 5.6324 | 16 | 742 |
-| 6 | ARRDE | 5.9052 | 6.2750 | 6.3500 | 5.9651 | 9 | 439 |
-| 7 | DE | 7.8556 | 10.6250 | 8.8500 | 8.1324 | 16 | 625 |
-| 8 | EO | 10.2780 | 8.4500 | 9.3000 | 10.0717 | 4 | 206 |
-| 9 | GSKA | 11.0431 | 14.9500 | 11.9500 | 11.3971 | 4 | 198 |
-| 10 | NRO | 12.0065 | 13.1750 | 10.9500 | 12.0147 | 3 | 100 |
-| 11 | QSA | 12.0108 | 15.2500 | 12.0500 | 12.2518 | 1 | 238 |
-| 12 | VCS | 13.6466 | 13.3500 | 12.4000 | 13.5331 | 4 | 199 |
-| 13 | MGO | 13.5431 | 15.2000 | 13.9500 | 13.6949 | 0 | 64 |
-| 14 | HS | 13.4871 | 18.3000 | 13.6000 | 13.8493 | 0 | 2 |
-| 15 | GBO | 14.6853 | 15.1500 | 14.9500 | 14.7390 | 2 | 60 |
-| 16 | MVO | 16.2371 | 17.9000 | 16.5000 | 16.3787 | 2 | 70 |
-| 17 | GA | 16.8362 | 17.7500 | 14.3000 | 16.7169 | 0 | 0 |
-| 18 | SRSR | 17.6207 | 24.2000 | 17.3000 | 18.0809 | 0 | 0 |
-| 19 | SCSO | 19.7931 | 16.9500 | 19.4500 | 19.5588 | 2 | 60 |
-| 20 | ABC | 21.1897 | 25.2500 | 22.6500 | 21.5956 | 2 | 110 |
-| 21 | FOX | 21.3017 | 27.4000 | 20.0500 | 21.6581 | 2 | 60 |
-| 22 | SHIO | 21.8405 | 20.1000 | 21.4000 | 21.6801 | 0 | 15 |
-| 23 | PSS | 22.0431 | 22.7500 | 22.2500 | 22.1103 | 0 | 0 |
-| 24 | WOA | 22.8966 | 26.9000 | 22.8000 | 23.1838 | 0 | 32 |
-| 25 | ZOA | 23.8405 | 17.8000 | 24.4500 | 23.4412 | 2 | 60 |
-| 26 | JA | 24.7371 | 27.8000 | 24.8500 | 24.9706 | 0 | 0 |
-| 27 | CGO | 25.8750 | 23.1000 | 25.6000 | 25.6507 | 2 | 60 |
-| 28 | GTO | 28.7112 | 25.2500 | 28.8000 | 28.4632 | 2 | 60 |
-| 29 | IWO | 30.4483 | 27.6000 | 30.1000 | 30.2132 | 0 | 0 |
-| 30 | TOA | 31.3448 | 25.0000 | 32.8000 | 30.9853 | 2 | 60 |
-| 31 | FFA | 30.9569 | 32.6000 | 31.5500 | 31.1213 | 0 | 0 |
-| 32 | BRO | 31.5388 | 29.0000 | 32.4000 | 31.4154 | 2 | 60 |
-| 33 | SSDO | 32.0474 | 27.6750 | 32.4000 | 31.7518 | 1 | 57 |
-| 34 | CHIO | 32.2974 | 31.1000 | 32.6500 | 32.2353 | 0 | 0 |
-| 35 | MA | 32.3147 | 33.3000 | 33.2500 | 32.4559 | 0 | 0 |
-| 36 | HCO | 34.4828 | 29.0000 | 35.1500 | 34.1287 | 0 | 0 |
-| 37 | PSO | 34.1336 | 35.7500 | 34.4000 | 34.2721 | 0 | 0 |
-| 38 | SOA | 36.3966 | 32.2500 | 35.9500 | 36.0588 | 2 | 60 |
-| 39 | AOA | 37.8966 | 34.2500 | 37.4500 | 37.5956 | 2 | 60 |
-| 40 | BMO | 38.2457 | 34.2000 | 38.2500 | 37.9485 | 2 | 60 |
-
-BIPOP-aCMA-ES ranked second in each suite. SHADE reached the target more often than BIPOP-aCMA-ES (752 versus 454 runs), yet had a higher mean rank. Two methods can miss the target and still earn different ranks if their mean errors differ.
-
-[All methods at six checkpoints](docs/benchmarks/standings.csv) · [Breakdown by suite and population](docs/benchmarks/scenarios.csv)
-
-### Head-to-head results
-
-Each entry counts **AOHSA wins / ties / losses** against a competing method at the final budget. A win means a lower mean score on a setting. Equal mean scores count as ties. For example, AOHSA beat BIPOP-aCMA-ES on 263 settings and tied on 9.
-
-| Opponent | CEC2017 | CEC2019 | CEC2020 | Overall |
-| --- | ---: | ---: | ---: | ---: |
-| BIPOP-aCMA-ES | 225 / 7 / 0 | 18 / 2 / 0 | 20 / 0 / 0 | 263 / 9 / 0 |
-| SHADE | 216 / 16 / 0 | 19 / 1 / 0 | 19 / 1 / 0 | 254 / 18 / 0 |
-| jSO | 220 / 12 / 0 | 18 / 2 / 0 | 19 / 1 / 0 | 257 / 15 / 0 |
-| IMODE | 219 / 13 / 0 | 18 / 2 / 0 | 19 / 1 / 0 | 256 / 16 / 0 |
-| ARRDE | 224 / 8 / 0 | 19 / 1 / 0 | 20 / 0 / 0 | 263 / 9 / 0 |
-
-[All 39 opponents across budgets and checkpoints](docs/benchmarks/pairwise.csv)
 
 ## Convergence
 
-The chart follows the six highest-ranked methods at the final budget. Each checkpoint ranks all 40 methods on the same 272 settings. AOHSA and BIPOP-aCMA-ES placed first and second at all six checkpoints.
+AOHSA reached the target in **3,420 runs at 1%** of the planned budget and **6,510 runs at 10%**. Every run continued to its full budget. The same percentage can represent different numbers of calls. For example, 3,000 calls account for 10% of the smaller budget and 1% of the larger one.
 
-![Mean rank across six budget checkpoints for AOHSA, BIPOP-aCMA-ES, SHADE, jSO, IMODE and ARRDE](docs/benchmarks/convergence.svg)
+![Share of AOHSA runs reaching the target at each of six checkpoints, by population budget](docs/benchmarks/checkpoints.svg)
 
-**Target hits out of 8,160 runs per method** are cumulative. Calls refer to populations of 30 and 100 respectively. For example, 3,000 calls account for 10% of the smaller budget and 1% of the larger one.
+| Budget used | Calls with 30 parents | Calls with 100 parents | Total hits | Hit rate | Mean rank ↓ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1% | 300 | 3,000 | 3,420 | 41.91% | 1.0092 |
+| 10% | 3,000 | 30,000 | 6,510 | 79.78% | 1.0423 |
+| 25% | 7,500 | 75,000 | 7,290 | 89.34% | 1.0993 |
+| 50% | 15,000 | 150,000 | 7,820 | 95.83% | 1.1636 |
+| 75% | 22,500 | 225,000 | 7,980 | 97.79% | 1.1893 |
+| 100% | 30,000 | 300,000 | 8,160 | 100.00% | 1.2316 |
 
-| Budget | Calls at 30 / 100 | AOHSA | BIPOP-aCMA-ES | SHADE | jSO | IMODE | ARRDE |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1% | 300 / 3,000 | 3,420 | 0 | 0 | 0 | 0 | 0 |
-| 10% | 3,000 / 30,000 | 6,510 | 153 | 30 | 60 | 1 | 23 |
-| 25% | 7,500 / 75,000 | 7,290 | 268 | 235 | 253 | 95 | 203 |
-| 50% | 15,000 / 150,000 | 7,820 | 363 | 512 | 422 | 283 | 299 |
-| 75% | 22,500 / 225,000 | 7,980 | 426 | 644 | 572 | 413 | 394 |
-| 100% | 30,000 / 300,000 | 8,160 | 454 | 752 | 663 | 742 | 439 |
+### CEC2017 by dimension
 
-AOHSA reached the target in 41.91% of runs at the first checkpoint and 79.78% by the second. Every run continued to the planned limit. [AOHSA hit rates by population](docs/benchmarks/checkpoints.svg) separate the two schedules.
-
-## CEC2017 by dimension
-
-AOHSA ranked first in all eight scenarios. **IMODE** ranked second at 10 dimensions with both budgets. **BIPOP-aCMA-ES** ranked second at 30, 50 and 100 dimensions with both budgets. The two schedules change population and budget together, so the table cannot isolate the effect of population size.
-
-![Final mean ranks of the six leading methods on CEC2017 with 30 and 100 parents at 10, 30, 50 and 100 dimensions](docs/benchmarks/dimensions.svg)
-
-[All 40 methods by dimension and budget](docs/benchmarks/scenarios.csv) · [Scores by setting](docs/benchmarks/scores.csv.gz)
-
-Each row below covers AOHSA on 29 functions with 30 seeds per function. CEC2017 F2 is excluded.
+Each row covers 29 functions and 30 seeds per function. CEC2017 F2 is excluded. The two schedules change the population and the budget together, so the table cannot isolate the effect of population size.
 
 | Dimensions | Parents | Hits at 1% | Hits at 10% | Final hits | Median calls to first hit | Mean final rank ↓ |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -182,16 +155,6 @@ Each row below covers AOHSA on 29 functions with 30 seeds per function. CEC2017 
 | 50 | 100 | 630 | 870 | 870 / 870 | 2,425 | 1.0000 |
 | 100 | 30 | 0 | 270 | 870 / 870 | 7,486 | 1.0000 |
 | 100 | 100 | 300 | 840 | 870 / 870 | 9,607 | 1.0000 |
-
-## Per-function comparison
-
-Each column represents one function. Each cell averages the method's final rank over eight settings for CEC2017 or two for CEC2019 and CEC2020. The rank calculation always includes all 40 methods. Dark teal marks the best range.
-
-![Heatmap of final mean ranks for every method on 29 CEC2017, 10 CEC2019 and 10 CEC2020 functions](docs/benchmarks/function-ranks.svg)
-
-Ties matter when reading the heatmap. On CEC2019 F1, 16 methods shared first place with 30 parents and 22 shared it with 100 parents. Their tied ranks were 8.5 and 11.5 respectively. AOHSA was in both groups, giving it a mean rank of 10.0 for this function.
-
-[Exact ranks and hit counts for all 1,960 method and function combinations](docs/benchmarks/by-function.csv)
 
 ## Held-out instances
 
@@ -217,9 +180,6 @@ The [benchmark protocol](docs/benchmarks/protocol.md) describes the evaluator, s
 | --- | --- |
 | [AOHSA runs](docs/benchmarks/trials.csv.gz) · [Function summaries](docs/benchmarks/functions.csv) | Objective values, first-hit calls and final errors |
 | [Standings](docs/benchmarks/standings.csv) · [Setting scores](docs/benchmarks/scores.csv.gz) | All 40 methods at each checkpoint |
-| [Results by suite, population and dimension](docs/benchmarks/scenarios.csv) | Mean ranks, first places and hits for all 40 methods at six checkpoints |
-| [Head-to-head results](docs/benchmarks/pairwise.csv) | AOHSA wins, ties and losses against each of 39 opponents |
-| [Per-function results](docs/benchmarks/by-function.csv) | Final mean ranks and hits for every method on every function |
 | [AOHSA checkpoints](docs/benchmarks/checkpoints.csv) | Hits and ranks by suite, dimension and budget |
 | [Held-out runs](docs/benchmarks/holdout.csv.gz) · [Instance seeds](docs/benchmarks/panels.csv) | All 928 outcomes and calibration errors |
 
